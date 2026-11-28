@@ -1,0 +1,41 @@
+# ChordProof
+
+> Guitar tabs and chord charts with an audio engine in the browser. Every tab is free and
+> works without an account: the site plays the progression, scrolls the tab with the music,
+> and shows chord diagrams. Paid tools (trainer, setlists, offline, stage mode) sit around
+> the tab; the tab itself is never paywalled.
+
+ChordProof holds 1,166 songs with chords and 183 chord reference pages. The repertoire is
+mostly English-language pop, rock and singer-songwriter material. Each tab page carries the
+chords, the key, the capo position, a computed difficulty level, the chords used with
+diagrams, and an audio playback of the progression. Nothing on the site requires a login to
+read a tab. The site is in English.
+
+## Main sections
+
+- [Home](https://chordproof.com): most played tabs and the entry point.
+- [Browse](https://chordproof.com/browse): the full catalogue, filterable by difficulty and by chord.
+- [Learn](https://chordproof.com/learn): a four-step path from open chords to barre chords and picking, each step listing real songs.
+- [Tuner](https://chordproof.com/tuner): microphone tuner for guitar, bass and ukulele. Audio is analysed in the browser and never uploaded.
+- [Chord reference](https://chordproof.com/chord/g): one page per chord, with the shape, the songs that use it and easier neighbours. Example: [G chord](https://chordproof.com/chord/g), [Am chord](https://chordproof.com/chord/am), [F# chord](https://chordproof.com/chord/f-sharp).
+
+## Tab pages
+
+Tabs live at `https://chordproof.com/tab/{artist-slug}/{song-slug}`. Example:
+[Just The Way You Are](https://chordproof.com/tab/bruno-mars/just-the-way-you-are).
+
+Each tab page states: the song, the artist, the key, the capo fret if any, a difficulty
+level calculated from the chords (barre chords weigh most), the chord shapes used, and the
+full chord chart. The tab is rendered on the server, so the chart is present in the HTML.
+
+## What this site does not do
+
+- It does not publish full song lyrics. The charts carry chords, structure and performance
+  notes; the words are not reproduced.
+- It does not claim to recognise a chord from sound. The trainer checks whether the notes of
+  a requested chord are ringing; it does not identify an unknown chord.
+- It does not sell advertising, and it does not require an account to read a tab.
+
+## Sitemap
+
+https://chordproof.com/sitemap.xml
