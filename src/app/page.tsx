@@ -176,9 +176,16 @@ export default async function HomePage() {
       {/* ============================ HERO ============================
           O fundo fluido é UM só, montado no layout (global e fixo). Antes havia
           um segundo canvas aqui dentro do hero: dois shaders animando a mesma
-          tela, o dobro de GPU para desenhar duas vezes a mesma coisa. */}
+          tela, o dobro de GPU para desenhar duas vezes a mesma coisa.
+
+          `grid-cols-1` NÃO é redundância: sem ele o grid fica com uma coluna
+          IMPLÍCITA de tamanho `auto`, e a coluna implícita cresce até o
+          max-content do item mais largo. MEDIDO em 390px: a coluna ia a 413,7px
+          num container de 358px e a home inteira rolava 80px para o lado, mesmo
+          com todos os filhos já com min-w-0. `grid-cols-1` = minmax(0,1fr)
+          trava a coluna na largura disponível. */}
       <section className="pt-6 pb-14 md:pt-10 md:pb-20">
-        <div className="grid lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-14 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-14 items-center">
           <div>
             <Reveal>
               <span
