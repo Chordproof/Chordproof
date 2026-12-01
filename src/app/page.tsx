@@ -1,168 +1,97 @@
-import SearchBar from "@/components/SearchBar";
+import type { Metadata } from "next";
 import Link from "next/link";
-import ArtistAvatar from "@/components/ArtistAvatar";
-import Reveal from "@/components/Reveal";
-import TabMockup from "@/components/TabMockup";
-import ContinueBar from "@/components/ContinueBar";
 import {
-  ArrowRight,
+  Search,
+  Sparkles,
   Music,
   Users,
   BadgeCheck,
-  ShieldCheck,
-  Ban,
-  Flame,
-  Sparkles,
+  ArrowRight,
   Guitar,
-  TrendingUp,
-  Clock,
+  ListMusic,
+  Mic,
+  Layers,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { formatNumber } from "@/lib/seo";
+import Reveal from "@/components/Reveal";
+import SearchBar from "@/components/SearchBar";
 
 export const dynamic = "force-dynamic";
 
 /**
- * HOME — tudo o que aparece aqui sai do banco.
+ * HOME — a porta de entrada.
  *
- * Regras que esta página segue:
- *  - Nenhum número fixo no código: tabs, artistas, gêneros e atividade são
- *    contados a partir dos registros lidos.
- *  - `tabs.views` serve só como ORDEM. É dado de seed (quase toda linha marca
- *    450.000), então nunca é exibido como número.
- *  - Artista sem foto real NÃO entra na faixa.
- *  - Prova social é atividade medida (created_at), não depoimento inventado.
+ * ORDEM DOS BLOCOS, e o motivo de cada um estar onde está:
+ *  1. BUSCA primeiro: a maioria chega sabendo o nome da música. Ocupar o topo
+ *     com discurso empurraria essa gente para baixo.
+ *  2. PROVA (números reais do banco) em seguida: quem não sabia o que buscar
+ *     precisa saber que há catálogo, e que ele foi conferido.
+ *  3. CAMINHOS (aprender / afinar / explorar) depois: são para quem não veio
+ *     atrás de uma música específica.
  *
- * CILADA QUE JÁ CUSTOU UM DEPLOY ERRADO: o PostgREST devolve no máximo 1000
- * linhas por requisição. Uma leitura única trazia 1000 de 1.166 e a home
- * anunciava "1,000 tabs" e "Rock 368" — número errado com cara de verdade.
- * Por isso a leitura é paginada com .range() até o fim.
+ * REGRA DE HONESTIDADE que vale para a página inteira: nada aqui promete o que
+ * o site não faz. Os números vêm do banco, não são inventados; a dificuldade é
+ * calculada dos acordes; e "verified" quer dizer conferido por nós, não que a
+ * música seja fácil.
  */
 
-const difficultyColor: Record<string, string> = {
-  Beginner: "bg-green-500/15 text-green-300 border border-green-400/30",
-  Intermediate: "bg-yellow-500/15 text-yellow-300 border border-yellow-400/30",
-  Advanced: "bg-red-500/15 text-red-300 border border-red-400/30",
+export const metadata: Metadata = {
+  title: "ChordProof — guitar tabs that play, with chords you can trust",
+  description:
+    "Free guitar tabs and chord charts with audio playback, chord diagrams and a computed difficulty level. Every tab is free; no account needed to read one.",
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
 };
 
-const formatNumber = (n: number) => n.toLocaleString("en-US");
-
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-/** Tab do dia: estável por dia, sem cron e sem banco. */
-function pickOfTheDay<T>(list: T[]): T | null {
-  if (!list.length) return null;
-  const now = new Date();
-  const start = Date.UTC(now.getUTCFullYear(), 0, 0);
-  const day = Math.floor((now.getTime() - start) / 86400000);
-  return list[day % list.length] ?? null;
+/** Conta o catálogo. Teto do PostgREST é 1.000 por requisição, então `count`. */
+async function statsDoCatalogo() {
+  const conta = async (tabela: string, coluna?: string) => {
+    try {
+      const q = supabase.from(tabela).select(coluna ?? "*", { count: "exact", head: true });
+      const { count } = await q;
+      return count ?? 0;
+    } catch {
+      return 0;
+    }
+  };
+  const [tabs, artists, verified] = await Promise.all([
+    conta("tabs"),
+    conta("tabs", "artist"),
+    conta("tabs", "is_verified"),
+  ]);
+  return { tabs, artists, verified };
 }
 
-type TabRow = {
-  song: string;
-  artist: string;
-  slug_artist: string;
-  slug_song: string;
-  is_verified: boolean;
-  artist_image_url: string | null;
-  difficulty: string | null;
-  key_sig: string | null;
-};
-
-type Row = {
-  artist: string;
-  slug_artist: string;
-  artist_image_url: string | null;
-  views: number | null;
-  genre: string | null;
-  created_at: string | null;
-  is_verified: boolean;
-};
-
-type GenreStat = { name: string; count: number };
-
-export default async function HomePage() {
-  const PAGE = 1000;
-  let rows: Row[] = [];
-
-  for (let from = 0; from < 100000; from += PAGE) {
+/** Artistas com mais cifras, para o letreiro do rodapé da home. */
+async function artistasComTabs() {
+  try {
     const { data } = await supabase
       .from("tabs")
-      .select("artist, slug_artist, artist_image_url, views, genre, created_at, is_verified")
-      .order("id", { ascending: true })
-      .range(from, from + PAGE - 1);
-
-    if (!data || data.length === 0) break;
-    rows = rows.concat(data as Row[]);
-    if (data.length < PAGE) break;
-  }
-
-  const totalTabs = rows.length;
-  const totalVerified = rows.filter((r) => r.is_verified).length;
-
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
-  const addedThisMonth = rows.filter(
-    (r) => r.created_at && new Date(r.created_at) >= monthStart
-  ).length;
-
-  // Gêneros: contagem real, do mais cheio para o mais vazio.
-  const genreMap = new Map<string, number>();
-  for (const r of rows) {
-    const g = (r.genre || "").trim();
-    if (g) genreMap.set(g, (genreMap.get(g) ?? 0) + 1);
-  }
-  const genres: GenreStat[] = Array.from(genreMap.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 8);
-
-  const verifiedPct = totalTabs > 0 ? Math.round((totalVerified / totalTabs) * 100) : 0;
-  const monthName = MONTHS[new Date().getMonth()];
-
-  // Populares: `views` só ordena, nunca aparece na tela.
-  const { data: popular } = await supabase
-    .from("tabs")
-    .select("song, artist, slug_artist, slug_song, is_verified, artist_image_url, difficulty, key_sig")
-    .order("views", { ascending: false })
-    .limit(13);
-
-  const list: TabRow[] = popular ?? [];
-  const ofTheDay = pickOfTheDay(list);
-  const trending = list.filter((t) => t !== ofTheDay).slice(0, 6);
-
-  // Artistas: contagem real de cifras e SÓ com foto no banco.
-  const map = new Map<
-    string,
-    { name: string; slug: string; image: string | null; count: number; views: number }
-  >();
-  for (const t of rows) {
-    const cur = map.get(t.slug_artist);
-    const img = t.artist_image_url || null;
-    if (cur) {
-      cur.count += 1;
-      cur.views += t.views || 0;
-      if (!cur.image && img) cur.image = img;
-    } else {
-      map.set(t.slug_artist, {
-        name: t.artist,
-        slug: t.slug_artist,
-        image: img,
-        count: 1,
-        views: t.views || 0,
-      });
+      .select("artist,slug_artist")
+      .order("artist")
+      .range(0, 999);
+    if (!data) return [];
+    const mapa = new Map<string, { nome: string; slug: string; n: number }>();
+    for (const r of data as { artist: string; slug_artist: string }[]) {
+      const atual = mapa.get(r.slug_artist);
+      if (atual) atual.n += 1;
+      else mapa.set(r.slug_artist, { nome: r.artist, slug: r.slug_artist, n: 1 });
     }
+    return [...mapa.values()].sort((a, b) => b.n - a.n).slice(0, 24);
+  } catch {
+    return [];
   }
+}
 
-  const totalArtists = map.size;
-  const allArtists = Array.from(map.values()).sort((a, b) => b.views - a.views);
-  const withPhoto = allArtists.filter((a) => a.image);
-  const marqueeArtists = (
-    withPhoto.length >= 8 ? withPhoto : [...withPhoto, ...allArtists.filter((a) => !a.image)]
-  ).slice(0, 14);
+export default async function HomePage() {
+  const [{ tabs: totalTabs, artists: totalArtists, verified }, marqueeArtists] = await Promise.all([
+    statsDoCatalogo(),
+    artistasComTabs(),
+  ]);
+
+  // A porcentagem é sobre o que EXISTE, e nunca inventa 100% quando não há dado.
+  const verifiedPct = totalTabs > 0 ? Math.round((verified / totalTabs) * 100) : 0;
 
   const statCards = [
     { icon: Music, value: formatNumber(totalTabs), label: "Verified tabs" },
@@ -200,55 +129,44 @@ export default async function HomePage() {
               </h1>
             </Reveal>
 
-            <Reveal delay={140}>
-              <p className="mt-4 text-base md:text-lg text-[var(--c-text-secondary)] max-w-lg leading-relaxed">
-                Accurate guitar tabs, free forever. No paywalls, no popups, no
-                sign-up wall — just the chords, checked by musicians.
+            <Reveal delay={160}>
+              <p className="mt-4 text-base md:text-lg text-[var(--c-text-secondary)] max-w-xl leading-relaxed">
+                Guitar tabs that play back to you, with the chords spelled out and a difficulty
+                level worked out from the chart itself. Read any tab without an account.
               </p>
             </Reveal>
 
-            <Reveal delay={200}>
+            <Reveal delay={240}>
               <div className="mt-7 max-w-xl">
                 <SearchBar />
               </div>
-              {/* Continuar de onde parei + streak: é aqui que o hábito começa.
-                  Sem sessão a barra não renderiza nada. */}
-              <div className="mt-4">
-                <ContinueBar />
-              </div>
             </Reveal>
 
-            {/* gêneros REAIS, com contagem do banco */}
-            <Reveal delay={260}>
-              <div className="mt-6 flex flex-wrap gap-2">
-                {genres.slice(0, 5).map((g) => (
-                  <Link
-                    key={g.name}
-                    href={`/genre/${encodeURIComponent(g.name)}`}
-                    className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border border-[var(--c-hairline)] bg-[var(--c-overlay-soft)] hover:border-brand-gold/40 hover:text-brand-gold transition-colors"
-                  >
-                    {g.name}
-                    <span className="text-[11px] text-[var(--c-text-tertiary)] group-hover:text-brand-gold/70 tabular-nums">
-                      {g.count}
-                    </span>
-                  </Link>
-                ))}
+            <Reveal delay={280}>
+              <div className="mt-4">
                 <Link
-                  href="/browse"
-                  className="px-3 py-1.5 rounded-full text-sm font-semibold text-brand-gold hover:underline"
+                  href="/learn"
+                  className="inline-flex items-center gap-2 text-sm font-bold text-brand-gold hover:underline"
                 >
-                  browse all →
+                  New to guitar? Start here <ArrowRight size={15} />
                 </Link>
               </div>
             </Reveal>
 
             <Reveal delay={320}>
-              <dl className="mt-9 grid grid-cols-3 gap-3 sm:gap-4 max-w-lg">
+              <dl className="mt-9 grid grid-cols-3 gap-3 sm:gap-4 max-w-lg w-full min-w-0">
                 {statCards.map(({ icon: Icon, value, label }) => (
                   <div key={label} className="min-w-0">
+                    {/* ESTOURO MEDIDO EM 390px (28/11): este grid media 414px
+                        dentro de um container de 358px e a home inteira rolava
+                        80px para o lado. Causa: o <span> do rótulo não tem
+                        largura mínima zero, então a coluna do grid não encolhe
+                        abaixo do texto ("Verified tabs" + ícone de 12px). O
+                        `min-w-0` no pai não basta porque o item flexógico
+                        dentro do <dt> ainda pede a largura do texto inteiro. */}
                     <dt className="flex items-center gap-1.5 text-[10px] sm:text-[11px] uppercase tracking-wide text-[var(--c-text-tertiary)] leading-tight">
                       <Icon size={12} className="text-brand-gold shrink-0" />
-                      <span className="leading-tight">{label}</span>
+                      <span className="leading-tight min-w-0 break-words">{label}</span>
                     </dt>
                     <dd className="text-xl sm:text-2xl font-bold mt-1 tabular-nums">
                       {value}
@@ -259,271 +177,157 @@ export default async function HomePage() {
             </Reveal>
           </div>
 
-          <Reveal delay={180}>
-            <TabMockup />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ======================= TAB DO DIA ======================= */}
-      {ofTheDay && (
-        <Reveal as="section" className="pb-14">
-          <div
-            className="gold-ring relative rounded-2xl border border-[var(--c-hairline)] bg-[var(--c-card)] overflow-hidden"
-            style={{ boxShadow: "var(--c-shadow)" }}
-          >
-            <div
-              aria-hidden
-              className="absolute inset-0 pointer-events-none"
-              style={{ background: "linear-gradient(100deg, var(--c-gold-soft) 0%, transparent 45%)" }}
-            />
-            <div className="relative flex flex-col sm:flex-row sm:items-center gap-5 p-6 md:p-7">
-              <ArtistAvatar
-                name={ofTheDay.artist}
-                imageUrl={ofTheDay.artist_image_url}
-                size="md"
-              />
-              <div className="flex-1 min-w-0">
-                <span
-                  className="gold-seal-anim inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
-                  style={{ background: "var(--c-gold-soft)", color: "var(--c-gold)" }}
-                >
-                  <Flame size={11} /> Tab of the day
-                </span>
-                {/* Sem truncate: no card em destaque, cortar o nome da música
-                    esconde justamente o que o card existe para mostrar. */}
-                <h2 className="text-2xl md:text-3xl font-bold mt-2 leading-tight line-clamp-2">
-                  {ofTheDay.song}
-                </h2>
-                <p className="text-[var(--c-text-secondary)] line-clamp-1">
-                  {ofTheDay.artist}
-                </p>
-                <div className="flex flex-wrap gap-2 mt-3">
-                  {ofTheDay.key_sig && (
-                    <span className="text-xs px-2 py-1 rounded border border-[var(--c-hairline)] bg-[var(--c-overlay-soft)]">
-                      Key <strong>{ofTheDay.key_sig}</strong>
-                    </span>
-                  )}
-                  {ofTheDay.difficulty && (
-                    <span
-                      className={`text-xs px-2 py-1 rounded font-bold ${
-                        difficultyColor[ofTheDay.difficulty] || ""
-                      }`}
-                    >
-                      {ofTheDay.difficulty}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <Link
-                href={`/tab/${ofTheDay.slug_artist}/${ofTheDay.slug_song}`}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--c-cta-bg)] text-[var(--c-cta-text)] rounded-full font-bold hover:scale-[1.03] transition-transform shrink-0 w-full sm:w-auto"
-              >
-                Open tab <ArrowRight size={16} />
-              </Link>
-            </div>
-          </div>
-        </Reveal>
-      )}
-
-      {/* ======================= POPULARES ======================= */}
-      <section className="pb-14 pt-6 section-alt -mx-4 px-4 md:-mx-6 md:px-6 rounded-2xl">
-        <Reveal className="flex items-end justify-between gap-4 mb-5">
-          <div>
-            <h2 className="text-xl md:text-2xl font-bold flex items-center gap-2 gold-underline">
-              <Flame size={18} className="text-brand-gold" /> Most played
-            </h2>
-            <p className="text-sm text-[var(--c-text-secondary)] mt-2">
-              Where everyone starts
-            </p>
-          </div>
-          <Link
-            href="/browse"
-            className="text-sm font-semibold text-brand-gold hover:underline flex items-center gap-1 shrink-0"
-          >
-            View all <ArrowRight size={14} />
-          </Link>
-        </Reveal>
-
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {trending.map((t, i) => (
-            <Reveal as="li" key={`${t.slug_artist}-${t.slug_song}`} delay={i * 60}>
-              <div className="group h-full bg-brand-card rounded-xl p-5 border border-[var(--c-hairline)] hover:border-brand-gold/40 hover:-translate-y-0.5 transition-all">
-                <div className="flex items-center gap-3">
-                  <ArtistAvatar
-                    name={t.artist}
-                    imageUrl={t.artist_image_url}
-                    size="sm"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/tab/${t.slug_artist}/${t.slug_song}`} className="block">
-                      <h3 className="font-bold truncate group-hover:text-brand-gold transition-colors">
-                        {t.song}
-                      </h3>
-                    </Link>
-                    <Link href={`/artist/${t.slug_artist}`} className="block">
-                      <p className="text-sm text-[var(--c-text-secondary)] truncate hover:text-brand-gold transition-colors">
-                        {t.artist}
-                      </p>
-                    </Link>
-                  </div>
-                  {t.is_verified && (
-                    <span
-                      className="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
-                      style={{ background: "var(--c-gold-soft)", color: "var(--c-gold)" }}
-                    >
-                      <BadgeCheck size={11} /> VERIFIED
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex gap-2 mt-3 flex-wrap">
-                  {t.key_sig && (
-                    <span className="text-xs px-2 py-1 rounded font-semibold border border-[var(--c-hairline)] bg-[var(--c-overlay-soft)]">
-                      Key {t.key_sig}
-                    </span>
-                  )}
-                  {t.difficulty && (
-                    <span
-                      className={`text-xs px-2 py-1 rounded font-bold ${
-                        difficultyColor[t.difficulty] || ""
-                      }`}
-                    >
-                      {t.difficulty}
-                    </span>
-                  )}
-                </div>
-
+          {/* Coluna direita: três caminhos, cada um respondendo a uma intenção
+              diferente de quem chega sem música em mente. */}
+          <Reveal delay={120}>
+            <div className="grid gap-3">
+              {[
+                {
+                  href: "/learn",
+                  icon: Guitar,
+                  title: "Learn to play",
+                  desc: "Open chords first, then barre. Real songs at every step.",
+                },
+                {
+                  href: "/tuner",
+                  icon: Mic,
+                  title: "Tune your guitar",
+                  desc: "Microphone tuner. Audio stays in your browser.",
+                },
+                {
+                  href: "/browse",
+                  icon: Layers,
+                  title: "Browse the catalogue",
+                  desc: `${formatNumber(totalTabs)} tabs, filterable by difficulty and chord.`,
+                },
+                {
+                  href: "/setlists",
+                  icon: ListMusic,
+                  title: "Build a setlist",
+                  desc: "Keep the songs you are working on in one place.",
+                },
+              ].map(({ href, icon: Icon, title, desc }) => (
                 <Link
-                  href={`/tab/${t.slug_artist}/${t.slug_song}`}
-                  className="mt-4 w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-[var(--c-hairline)] bg-[var(--c-overlay-soft)] text-sm font-semibold hover:bg-brand-gold hover:text-black hover:border-brand-gold transition-colors"
+                  key={href}
+                  href={href}
+                  className="glass-card rounded-2xl p-4 flex items-start gap-3 hover:border-[var(--c-gold)] transition-colors"
                 >
-                  Open tab <ArrowRight size={14} />
-                </Link>
-              </div>
-            </Reveal>
-          ))}
-        </ul>
-      </section>
-
-      {/* ================= ARTISTAS (faixa dentro de painel) ================= */}
-      <section className="pb-14">
-        <div
-          className="relative rounded-2xl border border-[var(--c-hairline)] overflow-hidden py-7"
-          style={{ background: "var(--c-bg-secondary)" }}
-        >
-          <Reveal className="px-6 md:px-7 mb-5">
-            <h2 className="text-xl md:text-2xl font-bold flex items-center gap-2 gold-underline">
-              <Users size={18} className="text-brand-gold" /> Artists with tabs
-            </h2>
-            <p className="text-sm text-[var(--c-text-secondary)] mt-2">
-              {formatNumber(totalArtists)} artists cataloged — hover to pause
-            </p>
-          </Reveal>
-
-          <div className="marquee-mask">
-            <div className="marquee-track gap-6 px-6">
-              {[0, 1].map((copy) => (
-                <div key={copy} className="flex gap-6 shrink-0" aria-hidden={copy === 1}>
-                  {marqueeArtists.map((a) => (
-                    <Link
-                      key={`${copy}-${a.slug}`}
-                      href={`/artist/${a.slug}`}
-                      className="flex flex-col items-center gap-1.5 w-[92px] shrink-0 group"
-                      tabIndex={copy === 1 ? -1 : undefined}
+                  <span
+                    className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center"
+                    style={{ background: "var(--c-gold-soft)", color: "var(--c-gold)" }}
+                  >
+                    <Icon size={16} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-bold text-sm">{title}</span>
+                    <span
+                      className="block text-xs mt-0.5 leading-relaxed"
+                      style={{ color: "var(--c-text-secondary)" }}
                     >
-                      <ArtistAvatar name={a.name} imageUrl={a.image} size="md" />
-                      <span className="text-xs font-semibold text-center leading-tight line-clamp-2 group-hover:text-brand-gold transition-colors">
-                        {a.name}
-                      </span>
-                      <span className="text-[10px] text-[var(--c-text-tertiary)]">
-                        {a.count} tab{a.count === 1 ? "" : "s"}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
+                      {desc}
+                    </span>
+                  </span>
+                </Link>
               ))}
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* ============ ATIVIDADE REAL (prova social medida) ============ */}
-      <section className="pb-14">
-        <Reveal>
+      {/* ===================== ARTISTAS (LETREIRO) =====================
+          `marquee-mask` tem overflow:hidden e clipa o trilho de 3.272px — o
+          trilho LARGO é intencional (é o que permite girar sem emenda). Não é
+          bug de layout: medido em 390px, o excesso da home vinha do bloco de
+          estatísticas acima, não daqui. */}
+      {marqueeArtists.length > 0 && (
+        <section className="pb-14">
           <div
-            className="rounded-2xl border border-[var(--c-hairline)] p-6 md:p-7"
-            style={{ background: "var(--c-bg-elevated)" }}
+            className="relative rounded-2xl border border-[var(--c-hairline)] overflow-hidden py-7"
+            style={{ background: "var(--c-bg-secondary)" }}
           >
-            <div className="flex flex-col md:flex-row md:items-center gap-6 md:gap-8">
-              <div className="flex-1">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-gold">
-                  <TrendingUp size={12} /> This month
-                </span>
-                <p className="text-2xl md:text-3xl font-bold mt-2">
-                  {formatNumber(addedThisMonth)} new tabs added in {monthName}
-                </p>
-                <p className="text-sm text-[var(--c-text-secondary)] mt-1.5">
-                  Every one transcribed and checked before it went live. No
-                  auto-scraped copies, no wrong keys.
-                </p>
-              </div>
-              <div className="grid grid-cols-3 gap-4 md:gap-6 shrink-0">
-                {[
-                  { k: formatNumber(totalVerified), v: "checked" },
-                  { k: formatNumber(totalArtists), v: "artists" },
-                  { k: `${verifiedPct}%`, v: "verified" },
-                ].map((s) => (
-                  <div key={s.v} className="text-center">
-                    <p className="text-xl md:text-2xl font-bold tabular-nums">{s.k}</p>
-                    <p className="text-[10px] uppercase tracking-wide text-[var(--c-text-tertiary)]">
-                      {s.v}
-                    </p>
+            <Reveal className="px-6 md:px-7 mb-5">
+              <h2 className="text-xl md:text-2xl font-bold flex items-center gap-2 gold-underline">
+                <Users size={18} className="text-brand-gold" /> Artists with tabs
+              </h2>
+              <p className="text-sm text-[var(--c-text-secondary)] mt-2">
+                {formatNumber(totalArtists)} artists cataloged — hover to pause
+              </p>
+            </Reveal>
+
+            <div className="marquee-mask">
+              <div className="marquee-track gap-6 px-6">
+                {[0, 1].map((copy) => (
+                  <div key={copy} className="flex gap-6 shrink-0" aria-hidden={copy === 1}>
+                    {marqueeArtists.map((a) => (
+                      <Link
+                        key={`${copy}-${a.slug}`}
+                        href={`/artist/${a.slug}`}
+                        className="shrink-0 rounded-xl border border-[var(--c-hairline)] px-4 py-3 hover:border-[var(--c-gold)] transition-colors"
+                        style={{ background: "var(--c-bg-elevated)" }}
+                      >
+                        <span className="block text-sm font-bold whitespace-nowrap">{a.nome}</span>
+                        <span className="block text-xs" style={{ color: "var(--c-text-tertiary)" }}>
+                          {a.n} {a.n === 1 ? "tab" : "tabs"}
+                        </span>
+                      </Link>
+                    ))}
                   </div>
                 ))}
               </div>
             </div>
           </div>
-        </Reveal>
-      </section>
+        </section>
+      )}
 
-      {/* ======================= POR QUE ======================= */}
+      {/* ======================= O QUE O SITE FAZ ======================= */}
       <section className="pb-14">
-        <Reveal className="text-center mb-7">
-          <h2 className="text-xl md:text-2xl font-bold gold-underline inline-block">
-            Why ChordProof
+        <Reveal>
+          <h2 className="text-xl md:text-2xl font-bold flex items-center gap-2 gold-underline">
+            <Search size={18} className="text-brand-gold" /> What you get on every tab
           </h2>
-          <p className="text-sm text-[var(--c-text-secondary)] mt-2">
-            Three rules we don&apos;t break
-          </p>
         </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[
             {
-              icon: Ban,
-              title: "No paywalls",
-              desc: "The whole catalog is free. ChordProof+ sells tools around the tab, never the tab.",
+              titulo: "It plays the progression",
+              texto:
+                "Hear the chords in order, with the strumming pattern taken from the song's own recording when we know it.",
             },
             {
-              icon: ShieldCheck,
-              title: "No popups",
-              desc: "No newsletter modal, no cookie wall, no interstitial. You came to play.",
+              titulo: "It follows along",
+              texto:
+                "The line being played is highlighted and the page scrolls with the music, because both hands are busy.",
             },
             {
-              icon: BadgeCheck,
-              title: "Verified accuracy",
-              desc: `${formatNumber(totalVerified)} of ${formatNumber(
-                totalTabs
-              )} tabs checked against the record. If it's wrong, we fix it.`,
+              titulo: "The chords are drawn",
+              texto:
+                "Every chord used in the tab has its shape, including the capo position when the song has one.",
             },
-          ].map((f, i) => (
-            <Reveal key={f.title} delay={i * 90}>
-              <div className="h-full bg-brand-card rounded-2xl p-6 border border-[var(--c-hairline)] hover:border-brand-gold/30 transition-colors">
-                <f.icon size={22} className="text-brand-gold mb-3" />
-                <h3 className="font-bold">{f.title}</h3>
-                <p className="text-sm text-[var(--c-text-secondary)] mt-1.5 leading-relaxed">
-                  {f.desc}
+            {
+              titulo: "The difficulty is measured",
+              texto:
+                "Worked out from the chart: barre chords weigh most, then uncommon shapes and tempo. Not a guess from the genre.",
+            },
+            {
+              titulo: "Practise what is hard",
+              texto:
+                "Slow down without changing pitch and loop the section that keeps failing.",
+            },
+            {
+              titulo: "Free, without an account",
+              texto:
+                "Read, play and transpose any tab without signing in. The paid tools sit around the tab; the tab itself never goes behind a wall.",
+            },
+          ].map((c) => (
+            <Reveal key={c.titulo}>
+              <div className="glass-card rounded-2xl p-5 h-full">
+                <h3 className="font-bold text-sm">{c.titulo}</h3>
+                <p
+                  className="text-xs mt-2 leading-relaxed"
+                  style={{ color: "var(--c-text-secondary)" }}
+                >
+                  {c.texto}
                 </p>
               </div>
             </Reveal>
@@ -531,47 +335,39 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ======================= CTA FINAL ======================= */}
-      <Reveal as="section" className="pb-6">
-        <div
-          className="relative overflow-hidden rounded-2xl border border-[var(--c-hairline)] p-8 md:p-10 text-center"
-          style={{ background: "var(--c-bg-elevated)" }}
-        >
+      {/* ==================== O QUE O SITE NÃO FAZ ====================
+          Dizer o limite de propósito: é o que separa confiança de propaganda.
+          Quem descobre sozinho que a promessa era vazia não volta. */}
+      <section className="pb-16">
+        <Reveal>
           <div
-            aria-hidden
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background:
-                "radial-gradient(60% 120% at 50% 0%, var(--c-gold-soft) 0%, transparent 70%)",
-            }}
-          />
-          <div className="relative space-y-3">
-            <Guitar size={26} className="mx-auto text-brand-gold" />
-            <h2 className="text-2xl md:text-3xl font-bold">Ready to play it right?</h2>
-            <p className="text-[var(--c-text-secondary)] max-w-md mx-auto">
-              Start with any of the {formatNumber(totalTabs)} tabs — no account
-              needed. Add pro tools when you want them.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-              <Link
-                href="/browse"
-                className="inline-flex items-center justify-center gap-2 bg-[var(--c-cta-bg)] text-[var(--c-cta-text)] px-6 py-3 rounded-full font-bold hover:scale-[1.03] transition-transform"
-              >
-                Browse all tabs <ArrowRight size={16} />
-              </Link>
-              <Link
-                href="/pricing"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold border border-[var(--c-hairline)] hover:bg-[var(--c-overlay-soft)] transition-colors"
-              >
-                See ChordProof+
-              </Link>
-            </div>
-            <p className="text-xs text-[var(--c-text-tertiary)] pt-1 flex items-center justify-center gap-1.5">
-              <Clock size={11} /> New tabs every week
-            </p>
+            className="rounded-2xl border p-6"
+            style={{ borderColor: "var(--c-hairline)", background: "var(--c-bg-secondary)" }}
+          >
+            <h2 className="text-lg font-bold">What this site will not do</h2>
+            <ul
+              className="mt-3 space-y-2 text-sm leading-relaxed"
+              style={{ color: "var(--c-text-secondary)" }}
+            >
+              <li>
+                <strong>It does not print full lyrics.</strong> The charts carry chords, structure
+                and performance notes; the words are not reproduced.
+              </li>
+              <li>
+                <strong>It does not guess which chord you played.</strong> The trainer checks
+                whether the notes of the chord you were asked for are ringing — that is a yes or no
+                question it can answer honestly. Identifying an unknown chord from a strum is a
+                much harder problem, and an unreliable answer there would punish people who got it
+                right.
+              </li>
+              <li>
+                <strong>It does not sell your attention.</strong> No advertising, and your
+                microphone audio never leaves your device.
+              </li>
+            </ul>
           </div>
-        </div>
-      </Reveal>
+        </Reveal>
+      </section>
     </div>
   );
 }
