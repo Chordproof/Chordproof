@@ -290,7 +290,11 @@ export default function TabDetailComponent({
           </div>
           {tab.genre && <p className="text-sm text-brand-muted pt-1">Style: {tab.genre}</p>}
         </div>
-        <div className="flex gap-3">
+        {/* ESTOURO MEDIDO EM 390px (28/11): seis controles numa linha mediam
+            387px dentro de 358px disponíveis e a cifra rolava 14px para o lado.
+            `flex-wrap` resolve sem esconder nenhum botão — empilhar é melhor que
+            cortar, e no mobile o Play cai para a segunda linha inteiro. */}
+        <div className="flex gap-3 flex-wrap justify-end">
           <button onClick={() => { navigator.clipboard?.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 2000); }} className="p-3 bg-[var(--c-overlay-soft)] rounded-full hover:bg-[var(--c-overlay)]" title={copied ? "Link copied!" : "Share"}><Share2 size={20} className={copied ? "text-brand-gold" : ""} /></button>
           <SaveOfflineButton tab={tab} slugArtist={params.artist} slugSong={params.song} />
           <AddToSetlist tabId={tab.id} song={songName} artist={artistName} />
