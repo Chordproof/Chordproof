@@ -27,9 +27,16 @@ const CHORDS = ["F#m", "G#m", "D", "A"];
 export default function TabMockup() {
   return (
     <div className="relative">
+      {/*
+        `-inset-10` empurra este brilho 40px ALÉM do container em cada lado.
+        MEDIDO em 390px: ele media 438px de largura e, como o pai é `relative`
+        sem overflow, a home ganhava 8px de rolagem horizontal depois de
+        resolvidos os outros estouros. No celular fica 24px para fora (o brilho
+        continua visível) e não estoura mais.
+      */}
       <div
         aria-hidden
-        className="hero-glow absolute -inset-10 rounded-[3rem] pointer-events-none"
+        className="hero-glow absolute -inset-6 sm:-inset-10 rounded-[3rem] pointer-events-none"
       />
 
       <div
