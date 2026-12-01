@@ -28,15 +28,20 @@ export default function TabMockup() {
   return (
     <div className="relative">
       {/*
-        `-inset-10` empurra este brilho 40px ALÉM do container em cada lado.
-        MEDIDO em 390px: ele media 438px de largura e, como o pai é `relative`
-        sem overflow, a home ganhava 8px de rolagem horizontal depois de
-        resolvidos os outros estouros. No celular fica 24px para fora (o brilho
-        continua visível) e não estoura mais.
+        QUALQUER `inset` NEGATIVO HORIZONTAL estoura no celular.
+
+        MEDIDO em 390px: o container do mockup mede 358px e termina em 374; com
+        `-inset-6` o brilho ia até 398 e a home ganhava 8px de rolagem lateral
+        (com `-inset-10` eram 24px). Como o pai é `relative` sem overflow, nada
+        o clipa.
+
+        Solução: no celular o brilho cresce só na VERTICAL (`-top-6 -bottom-6`)
+        e fica na largura do container; de `sm` para cima volta o `-inset-10`,
+        onde há espaço de sobra.
       */}
       <div
         aria-hidden
-        className="hero-glow absolute -inset-6 sm:-inset-10 rounded-[3rem] pointer-events-none"
+        className="hero-glow absolute inset-x-0 -top-6 -bottom-6 sm:-inset-10 rounded-[3rem] pointer-events-none"
       />
 
       <div
