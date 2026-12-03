@@ -61,18 +61,19 @@ export default async function sitemap() {
    * Também não estavam no sitemap e também herdavam o canonical errado.
    *
    * CODIFICAR UMA VEZ SÓ. O banco guarda "Alternative Rock" (com espaço); a URL
-   * precisa ser `/genre/Alternative%20Rock`. Se codificar de novo o que já está
-   * codificado, sai `Alternative%2520Rock`: o Google rastreia uma URL que
-   * responde 200 com a lista VAZIA, porque a página compara o gênero
-   * decodificado com o banco. Foi exatamente esse o bug dos 117 tabs
-   * inalcançáveis, corrigido na página em 03/12.
-   * "/" é preservado: "Rock/Pop" é UM gênero, não um caminho.
+   * precisa ser `/genre/Alternative%20Rock`. Codificar de novo o que já está
+   * codificado gera `Alternative%2520Rock`: o Google rastreia uma URL que
+   * responde 200 com a lista VAZIA.
+   *
+   * A barra do nome ("Rock/Pop", "Rock/Blues Rock") vira `~`: uma barra num
+   * segmento de URL é separador de caminho, e `/genre/Rock/Pop` respondia 404
+   * (medido em 03/12). A página desfaz a troca em `decodificar()`.
    */
   const genreNames = Array.from(
     new Set(tabs.map((t) => (t.genre || "").trim()).filter(Boolean))
   ).sort();
   const genreUrls = genreNames.map((g) => ({
-    url: `${SITE_URL}/genre/${encodeURIComponent(g).replace(/%2F/gi, "/")}`,
+    url: `${SITE_URL}/genre/${encodeURIComponent(g.replace(/\//g, "~"))}`,
     changeFrequency: "weekly" as const,
     priority: 0.7,
   }));
