@@ -5,6 +5,18 @@ import ArtistAvatar from "@/components/ArtistAvatar";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * CANONICAL PRÓPRIO — obrigatório desde 02/12.
+ * Sem metadata, esta rota herdava o canonical do layout raiz, que apontava
+ * para a HOME: o Google era instruído a indexar a home no lugar de /browse.
+ */
+export const metadata = {
+  title: "Browse all guitar tabs — free, no account needed | ChordProof",
+  description:
+    "Every verified guitar tab in the catalogue, filterable by difficulty level and by chord. Read any tab free, without signing in.",
+  alternates: { canonical: "/browse" },
+};
+
 const formatViews = (n: number) => {
   if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
   if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
@@ -105,12 +117,12 @@ export default async function BrowsePage({
         <h1 className="text-4xl font-bold">Browse Tabs</h1>
         <p className="text-brand-muted mt-2">
           {query
-            ? `${filtered.length} resultado(s) para "${searchParams.q}"`
+            ? `${filtered.length} result${filtered.length === 1 ? "" : "s"} for "${searchParams.q}"`
             : nivelAlvo
             ? `${filtered.length} tabs at the ${nivelAlvo} level`
             : chordParam
             ? `${filtered.length} tabs that use ${chordParam}`
-            : `${allTabs.length} cifras disponíveis`}
+            : `${allTabs.length} tabs, all free to read`}
         </p>
         {(nivelAlvo || chordParam) && (
           <Link
@@ -118,7 +130,7 @@ export default async function BrowsePage({
             className="inline-block mt-3 text-sm font-semibold"
             style={{ color: "var(--c-gold)" }}
           >
-            limpar filtro
+            clear filter
           </Link>
         )}
       </div>
@@ -128,7 +140,7 @@ export default async function BrowsePage({
         <div className="lg:col-span-3">
           {filtered.length === 0 ? (
             <p className="text-brand-muted text-center py-16">
-              Nenhuma cifra encontrada. Tente outro artista ou música.
+              No tabs found. Try another artist or song.
             </p>
           ) : (
             <div className="columns-1 md:columns-2 xl:columns-3 gap-4">
@@ -172,7 +184,7 @@ export default async function BrowsePage({
         {/* Sidebar: artistas */}
         <aside className="lg:col-span-1">
           <h2 className="text-sm font-bold uppercase tracking-wider text-brand-muted mb-3">
-            Artistas populares
+            Popular artists
           </h2>
           <ul className="space-y-2">
             {topArtists.map((a) => (
