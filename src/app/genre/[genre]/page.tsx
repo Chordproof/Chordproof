@@ -29,6 +29,16 @@ export const dynamic = "force-dynamic";
  *     um dos termos separados por "/".
  */
 
+/**
+ * BARRA VIROU `~` NA URL (03/12). O banco tem gêneros com "/" no nome —
+ * "Rock/Blues Rock" e "Rock/Pop". Uma barra num segmento de URL é separador de
+ * caminho: `/genre/Rock/Pop` casava com NENHUMA rota e respondia 404, então
+ * esses gêneros ficavam sem página. Codificar como %2F também não serve: o
+ * Next decodifica o segmento antes de comparar e a barra volta a partir o
+ * caminho. `~` não aparece em nenhum gênero e é seguro em URL.
+ */
+const BARRA = "~";
+
 /** Decodifica sem quebrar com "%" solto ou "+" (formato de query). */
 function decodificar(s: string): string {
   let v = s;
@@ -37,12 +47,12 @@ function decodificar(s: string): string {
   } catch {
     v = s; // "%" solto: fica como veio
   }
-  return v.replace(/\+/g, " ");
+  return v.replace(/\+/g, " ").replace(/~/g, "/");
 }
 
-/** Codifica preservando barra: o banco tem "Rock/Pop", que é um gênero só. */
+/** Codifica: `~` representa a barra do nome do gênero. */
 function codificar(g: string): string {
-  return encodeURIComponent(g).replace(/%2F/gi, "/");
+  return encodeURIComponent(g.replace(/\//g, BARRA));
 }
 
 /**
