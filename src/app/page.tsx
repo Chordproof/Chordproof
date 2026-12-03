@@ -22,6 +22,26 @@ import { supabase } from "@/lib/supabase";
 export const dynamic = "force-dynamic";
 
 /**
+ * METADATA PRÓPRIA DA HOME — inclusive o canonical.
+ *
+ * Em 02/12 o canonical foi removido do layout raiz, porque toda página herdava
+ * aquele valor e se declarava a home. Só que a home não tinha metadata própria:
+ * sem canonical no layout e sem nada aqui, ela ficou sem NENHUM canonical.
+ * Não é erro fatal (o Google trata a própria URL como canônica na ausência),
+ * mas é a página mais importante do site e merece o sinal explícito.
+ *
+ * `alternates.canonical` é relativo de propósito: o layout fornece o
+ * `metadataBase`, então "/" resolve para https://chordproof.com.
+ */
+export const metadata = {
+  title: "ChordProof — guitar tabs that play, with chords you can trust",
+  description:
+    "Free verified guitar tabs and chord charts with playback, chord diagrams and a difficulty worked out from the chart. Read any tab without an account.",
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
+};
+
+/**
  * HOME — tudo o que aparece aqui sai do banco.
  *
  * Regras que esta página segue:
