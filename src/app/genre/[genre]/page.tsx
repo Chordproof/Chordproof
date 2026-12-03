@@ -15,21 +15,18 @@ export const dynamic = "force-dynamic";
  * cru: comparava "Alternative%20Rock" com o banco, onde está "Alternative Rock"
  * — nenhuma linha batia, e a página respondia 200 com lista vazia.
  *
- * O canal do sitemap piorava: `encodeURIComponent` codifica o espaço de novo,
- * então o sitemap anunciava `Alternative%2520Rock` (200 com 0 tabs).
- *
  * CONSEQUÊNCIA MEDIDA NO BANCO: 117 tabs em 16 gêneros ficavam INALCANÇÁVEIS
- * por página de gênero — incluindo Alternative Rock (12), Indie Rock (24),
- * Garage Rock (18), Southern Rock (17), Grunge (14), R&B (13), Metal (10).
+ * por página de gênero — incluindo Indie Rock (24), Garage Rock (18),
+ * Southern Rock (17), Grunge (14), R&B (13), Alternative Rock (12),
+ * Metal (10), Indie Folk (9), Folk Rock (9), Jazz Pop (8), Latin Rock (7).
  *
- * A CORREÇÃO TEM DUAS PARTES:
- *  1. `decodificar()` e `codificar()` com segurança, usadas em TODA comparação
- *     e em TODO link/canonical. Também aceita "+" (o formato de query) e
- *     sobrevive a `%` solto, que faz `decodeURIComponent` lançar.
- *  2. Tolerância a barra: o banco tem gêneros como "Rock/Blues Rock" e
- *     "Rock/Pop". Se a busca exata volta vazia, aceita os gêneros que CONTÉM o
- *     nome pedido como um dos termos separados por "/". Assim a página não
- *     nasce vazia e a contagem é a real.
+ * A CORREÇÃO:
+ *  1. `decodificar()`/`codificar()` seguras em TODA comparação e em TODO
+ *     canonical. Aceitam "+" (formato de query) e sobrevivem a `%` solto, que
+ *     faz `decodeURIComponent` lançar.
+ *  2. Tolerância a barra: o banco tem "Rock/Blues Rock" e "Rock/Pop". Se a
+ *     busca exata volta vazia, aceita os gêneros que CONTÊM o nome pedido como
+ *     um dos termos separados por "/".
  */
 
 /** Decodifica sem quebrar com "%" solto ou "+" (formato de query). */
@@ -75,20 +72,39 @@ export async function generateMetadata({ params }: { params: { genre: string } }
   };
 }
 
+type LinhaTab = {
+  song: string;
+  artist: string;
+  slug_artist: string;
+  slug_song: string;
+  is_verified: boolean;
+  views: number | null;
+  artist_image_url: string | null;
+  genre?: string | null;
+};
+
 export default async function GenrePage({ params }: { params: { genre: string } }) {
   const genero = decodificar(params.genre);
 
   const CAMPOS = "song, artist, slug_artist, slug_song, is_verified, views, artist_image_url";
 
-  let { data: tabs } = await supabase
-    .from("tabs")
-    .select(CAMPOS)
-    .eq("genre", genero)
-    .order("views", { ascending: false })
-    .order("id", { ascending: true });
+  // Tipo explícito: sem ele o TS infere `GenericStringError[]` no caminho de
+  // erro do PostgREST e o BUILD DA VERCEL FALHA. Isso custou DOIS deploys ERROR
+  // em 03/12 — e a produção continuou no commit antigo enquanto eu media o
+  // site convencido de que a correção estava no ar.
+  let tabs: LinhaTab[] | null = null;
+  {
+    const { data } = await supabase
+      .from("tabs")
+      .select(CAMPOS)
+      .eq("genre", genero)
+      .order("views", { ascending: false })
+      .order("id", { ascending: true });
+    tabs = (data as LinhaTab[] | null) ?? null;
+  }
 
-  // Reserva: gêneros compostos ("Rock/Blues Rock", "Rock/Pop"). Só roda quando
-  // a busca exata não acha nada, para não misturar "Rock" com "Hard Rock".
+  // Reserva para gênero composto. Só roda quando a busca exata volta vazia,
+  // para não misturar "Rock" com "Hard Rock".
   if (!tabs || tabs.length === 0) {
     const { data: todos } = await supabase
       .from("tabs")
@@ -98,7 +114,7 @@ export default async function GenrePage({ params }: { params: { genre: string } 
       .order("id", { ascending: true })
       .range(0, 999);
     const alvo = genero.toLowerCase();
-    tabs = (todos ?? []).filter((t: { genre: string | null }) =>
+    tabs = ((todos as LinhaTab[] | null) ?? []).filter((t) =>
       (t.genre ?? "")
         .split("/")
         .map((p) => p.trim().toLowerCase())
