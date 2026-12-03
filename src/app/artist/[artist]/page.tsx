@@ -9,6 +9,13 @@ export async function generateMetadata({ params }: { params: { artist: string } 
   return {
     title: `${name} | Guitar Tabs | ChordProof`,
     description: `Verified guitar tabs and chords for ${name}. Accurate, hand-checked tablature. No paywalls.`,
+    // Canonical PRÓPRIO — obrigatório desde 02/12.
+    // Antes esta página herdava o canonical do layout raiz, que apontava para
+    // a HOME: o Google era instruído a indexar a home no lugar de
+    // /artist/<nome>. Como as páginas de artista são a cauda longa
+    // ("<artista> guitar tabs"), o site perdia justamente a busca que mais
+    // converte. Nenhuma rota pode voltar a ficar sem o seu.
+    alternates: { canonical: `/artist/${params.artist}` },
     openGraph: {
       title: `${name} | Guitar Tabs | ChordProof`,
       description: `Verified guitar tabs and chords for ${name}.`,
