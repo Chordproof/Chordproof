@@ -56,9 +56,24 @@ const ENARMONICO: Record<string, string[]> = {
  *     o passo 2 leria "a-" como sustenido e produzia "A##", que não existe;
  *  2. só então o hífen na raiz é o slug do sustenido ("d-f" -> "D#");
  *  3. por último a palavra sem hífen ("csharp" -> "C#").
+ *
+ * A URL NÃO PODE CONTER BARRA: `/chord/a%2Fb` era lido como caminho de dois
+ * segmentos e respondia 404 — e "A/B", "C/B" e "D/F#" estavam no sitemap
+ * enviado ao Google (medido em 03/12). Por isso a barra viaja como `~`.
  */
 function normalizeChord(raw: string): string {
-  const dec = decodeURIComponent(raw).trim();
+  let dec = "";
+  try {
+    dec = decodeURIComponent(raw).trim();
+  } catch {
+    dec = raw.trim(); // "%" solto não pode derrubar a rota
+  }
+  dec = dec.replace(/~/g, "/");
+  // O hífen do slug representa "#" TAMBÉM DEPOIS DA BARRA: "d~f-" é D/F#, não
+  // D/F. Sem esta linha o baixo sustenido se perdia (achado pelo teste de ida
+  // e volta de 03/12). Tem de vir antes da regra da raiz, que só olha o início.
+  dec = dec.replace(/\/([A-Ga-g])-/g, (_m, n) => "/" + n + "#");
+
   const fix = dec
     .replace(/-sharp\b/gi, "#")
     .replace(/-flat\b/gi, "b")
@@ -106,9 +121,17 @@ function friendlyName(chord: string): string {
 
 const BARRE_ROOTS = new Set(["F", "F#", "Gb", "C#", "Db", "G#", "Ab", "D#", "Eb", "A#", "Bb", "B"]);
 
-/** Slug da URL a partir do acorde, na mesma regra usada nos links. */
+/**
+ * Slug da URL a partir do acorde, na mesma regra usada nos links.
+ *
+ * O sustenido é o hífen (regra antiga, mantida: já está indexado) e a BARRA
+ * vira `~`. `normalizeChord` desfaz as duas ao receber a URL.
+ * Testado com ida e volta em 16 acordes (03/12), incluindo D/F#, A/C# e E/G#.
+ */
 function slugOf(chord: string): string {
-  return encodeURIComponent(chord.toLowerCase().replace(/#/g, "-"));
+  return encodeURIComponent(
+    chord.toLowerCase().replace(/#/g, "-").replace(/\//g, "~")
+  );
 }
 
 type TabRow = {
