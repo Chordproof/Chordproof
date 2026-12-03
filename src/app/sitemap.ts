@@ -10,13 +10,18 @@ export const revalidate = 3600;
 const PAGE = 1000;
 
 export default async function sitemap() {
-  type TabRow = { slug_artist: string; slug_song: string; created_at: string | null };
+  type TabRow = {
+    slug_artist: string;
+    slug_song: string;
+    created_at: string | null;
+    genre: string | null;
+  };
   const tabs: TabRow[] = [];
 
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from("tabs")
-      .select("slug_artist, slug_song, created_at")
+      .select("slug_artist, slug_song, created_at, genre")
       .order("slug_artist", { ascending: true })
       .range(from, from + PAGE - 1);
 
@@ -33,6 +38,38 @@ export default async function sitemap() {
       changeFrequency: "weekly" as const,
       priority: 0.8,
     }));
+
+  /**
+   * PÁGINAS DE ARTISTA — adicionadas em 02/12.
+   *
+   * Elas existiam desde o começo e NÃO estavam aqui. Pior: herdavam o canonical
+   * da home (corrigido no mesmo dia), então o Google tinha dois motivos para
+   * ignorá-las. São a busca de cauda longa mais valiosa do site
+   * ("bruno mars guitar tabs"): cada uma reúne as cifras daquele artista.
+   */
+  const artistSlugs = Array.from(
+    new Set(tabs.map((t) => t.slug_artist).filter(Boolean))
+  ).sort();
+  const artistUrls = artistSlugs.map((slug) => ({
+    url: `${SITE_URL}/artist/${slug}`,
+    changeFrequency: "weekly" as const,
+    priority: 0.7,
+  }));
+
+  /**
+   * PÁGINAS DE GÊNERO — "rock guitar tabs", "country guitar tabs".
+   * Também não estavam no sitemap e também herdavam o canonical errado.
+   * A URL usa o gênero como está no banco, codificado: o link da home faz
+   * encodeURIComponent e a rota lê `params.genre` sem decodificar no filtro.
+   */
+  const genreNames = Array.from(
+    new Set(tabs.map((t) => (t.genre || "").trim()).filter(Boolean))
+  ).sort();
+  const genreUrls = genreNames.map((g) => ({
+    url: `${SITE_URL}/genre/${encodeURIComponent(g)}`,
+    changeFrequency: "weekly" as const,
+    priority: 0.7,
+  }));
 
   /**
    * PÁGINAS DE ACORDE: 183+ destinos que respondem à dúvida mais elementar
@@ -66,6 +103,11 @@ export default async function sitemap() {
     { url: SITE_URL, changeFrequency: "daily" as const, priority: 1 },
     { url: `${SITE_URL}/browse`, changeFrequency: "daily" as const, priority: 0.9 },
     { url: `${SITE_URL}/learn`, changeFrequency: "weekly" as const, priority: 0.9 },
+    // /tuner é ferramenta, não conteúdo: existe desde 27/11 e nunca foi
+    // declarado em lugar nenhum. Estático, entra aqui.
+    { url: `${SITE_URL}/tuner`, changeFrequency: "monthly" as const, priority: 0.6 },
+    ...genreUrls,
+    ...artistUrls,
     ...chordUrls,
     ...tabUrls,
   ];
