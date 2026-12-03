@@ -9,6 +9,23 @@ export const revalidate = 3600;
 
 const PAGE = 1000;
 
+/**
+ * CORTES DE QUALIDADE DO SITEMAP (03/12).
+ *
+ * Estes números são a única alavanca que decide o que o Google é convidado a
+ * rastrear. Mexer neles muda a fila, não o site.
+ *
+ *  - MINIMO_POR_ACORDE = 5: um acorde citado em menos de 5 cifras não sustenta
+ *    uma página; ela teria 1 a 4 links. 208 acordes passam, 686 não.
+ *  - MINIMO_POR_GENERO = 3: gênero com 1 ou 2 cifras é página vazia na
+ *    prática. 22 passam, 12 não.
+ */
+const MINIMO_POR_ACORDE = 5;
+const MINIMO_POR_GENERO = 3;
+
+/** Lixo de preenchimento e duplicata por caixa — nunca viram página. */
+const GENERO_INVALIDO = /^(other|none|n\/a|-|folk)$/i;
+
 export default async function sitemap() {
   type TabRow = {
     slug_artist: string;
@@ -68,10 +85,20 @@ export default async function sitemap() {
    * A barra do nome ("Rock/Pop", "Rock/Blues Rock") vira `~`: uma barra num
    * segmento de URL é separador de caminho, e `/genre/Rock/Pop` respondia 404
    * (medido em 03/12). A página desfaz a troca em `decodificar()`.
+   *
+   * SÓ ENTRA GÊNERO QUE SUSTENTA UMA PÁGINA (>= 3 cifras). Medido: dos 34, três
+   * tinham UMA cifra ("Rock/Pop", "Rock/Blues Rock", "Britpop"), dois eram
+   * preenchimento ("Other", "None") e "folk" duplicava "Folk" por caixa.
    */
-  const genreNames = Array.from(
-    new Set(tabs.map((t) => (t.genre || "").trim()).filter(Boolean))
-  ).sort();
+  const contagemGenero = new Map<string, number>();
+  for (const t of tabs) {
+    const g = (t.genre || "").trim();
+    if (g) contagemGenero.set(g, (contagemGenero.get(g) ?? 0) + 1);
+  }
+  const genreNames = Array.from(contagemGenero.entries())
+    .filter(([g, n]) => n >= MINIMO_POR_GENERO && !GENERO_INVALIDO.test(g))
+    .map(([g]) => g)
+    .sort();
   const genreUrls = genreNames.map((g) => ({
     url: `${SITE_URL}/genre/${encodeURIComponent(g.replace(/\//g, "~"))}`,
     changeFrequency: "weekly" as const,
@@ -79,12 +106,30 @@ export default async function sitemap() {
   }));
 
   /**
-   * PÁGINAS DE ACORDE: 183+ destinos que respondem à dúvida mais elementar
-   * ("como tocar G") e que o site não tinha. Fora do sitemap dependeriam só de
-   * link interno — e o Google levou meses para descobrir as cifras quando
-   * elas não estavam declaradas.
+   * PÁGINAS DE ACORDE — "how to play G".
+   *
+   * POR QUE AGORA SE CONTA, E NÃO SÓ SE COLETA (03/12)
+   *
+   * A versão anterior colocava no sitemap TODO acorde citado em qualquer cifra:
+   * 894 URLs. Medido no banco, a distribuição é esta:
+   *   >= 100 cifras:   25 acordes (7.792 usos)
+   *    30-99:          42        (2.232)
+   *    10-29:          64        (1.029)
+   *     5-9:           77          (501)
+   *     2-4:          230          (600)
+   *       1:          456          (456)
+   *
+   * 686 dos 894 acordes aparecem em 1 a 4 músicas. A página deles lista 1 a 4
+   * links e mais nada — ~283 palavras de conteúdo real. Pedir ao Google que
+   * rastreie e indexe 686 páginas assim compete, na fila de rastreamento, com
+   * as 1.166 cifras que trazem os cliques.
+   *
+   * O Search Console do dono em 03/12 mostrava 677 indexadas e 567 "detectadas,
+   * mas não indexadas": o gargalo é a FILA, não a rejeição. Enxugar o sitemap
+   * não apaga página nenhuma (todas seguem no ar e linkadas); só para de pedir
+   * prioridade para o que não tem o que oferecer.
    */
-  const chordSet = new Set<string>();
+  const usosDeAcorde = new Map<string, number>();
   for (let from = 0; from < 3000; from += PAGE) {
     const { data } = await supabase
       .from("tabs")
@@ -94,11 +139,15 @@ export default async function sitemap() {
       .range(from, from + PAGE - 1);
     if (!data || data.length === 0) break;
     for (const r of data as { chords_used: string[] | null }[]) {
-      for (const c of r.chords_used ?? []) chordSet.add(c);
+      for (const c of r.chords_used ?? []) {
+        usosDeAcorde.set(c, (usosDeAcorde.get(c) ?? 0) + 1);
+      }
     }
     if (data.length < PAGE) break;
   }
-  const chordUrls = Array.from(chordSet)
+  const chordUrls = Array.from(usosDeAcorde.entries())
+    .filter(([, n]) => n >= MINIMO_POR_ACORDE)
+    .map(([c]) => c)
     .sort()
     .map((c) => ({
       url: `${SITE_URL}/chord/${encodeURIComponent(c.toLowerCase().replace(/#/g, "-"))}`,
