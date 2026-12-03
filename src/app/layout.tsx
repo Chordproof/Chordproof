@@ -21,7 +21,26 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "ChordProof - Verified Guitar Tabs",
   description: "The world's first verified guitar tab platform. No paywalls on community content. Accurate chords for real musicians.",
-  alternates: { canonical: SITE_URL },
+  /*
+    SEM `alternates.canonical` AQUI, E ISSO É DE PROPÓSITO.
+
+    No Next.js a metadata de um layout é HERDADA por toda página que não a
+    sobrescreve. Com `canonical: SITE_URL` neste arquivo, TODA página sem
+    metadata própria declarava ser a home. Medido em 02/12 no HTML servido:
+    /about, /browse, /pricing, /request, /setlists, /profile, /admin, /cancel,
+    /legal, /artist/* e /genre/* mandavam o Google indexar a home no lugar
+    delas. O Google respeita o canonical e não indexa o que aponta para outro
+    endereço.
+
+    O dano maior era em /artist e /genre: são as páginas de cauda longa
+    ("<artista> guitar tabs", "rock guitar tabs") e também não estavam no
+    sitemap. Sobravam indexáveis só as /tab.
+
+    A home mantém o canonical próprio em src/app/page.tsx. Toda rota nova
+    precisa declarar o seu — se herdar, herda a ausência, que é o padrão
+    correto (o Google trata a própria URL como canônica).
+  */
+  // alternates: { canonical: SITE_URL },
   // robots explicito: sem <meta name="robots"> o Google assume index, mas
   // declarar evita que qualquer override futuro bloqueie o site inteiro.
   robots: { index: true, follow: true },
