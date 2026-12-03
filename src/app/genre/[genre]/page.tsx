@@ -6,6 +6,32 @@ import ArtistAvatar from "@/components/ArtistAvatar";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * TÍTULO E CANONICAL PRÓPRIOS.
+ *
+ * Esta página não tinha metadata nenhuma, então herdava a do layout raiz — que
+ * apontava o canonical para a HOME. O Google era instruído a não indexar
+ * /genre/<gênero>, embora seja exatamente a busca de cauda longa
+ * ("rock guitar tabs").
+ *
+ * O texto da página também estava em PORTUGUÊS ("N cifra(s) de X", "Nenhuma
+ * cifra encontrada") num site que é inteiro em inglês — corrigido junto.
+ */
+export async function generateMetadata({ params }: { params: { genre: string } }) {
+  const g = decodeURIComponent(params.genre);
+  return {
+    title: `${g} guitar tabs — free, verified | ChordProof`,
+    description: `Free verified ${g.toLowerCase()} guitar tabs and chords. Read the whole tab without an account, with playback, chord diagrams and a difficulty worked out from the chart.`,
+    alternates: { canonical: `/genre/${params.genre}` },
+    openGraph: {
+      title: `${g} guitar tabs — free, verified | ChordProof`,
+      description: `Free verified ${g.toLowerCase()} guitar tabs and chords.`,
+      url: `https://chordproof.com/genre/${params.genre}`,
+      type: "website",
+    },
+  };
+}
+
 export default async function GenrePage({ params }: { params: { genre: string } }) {
   const { data: tabs } = await supabase
     .from("tabs")
@@ -19,13 +45,13 @@ export default async function GenrePage({ params }: { params: { genre: string } 
       <div className="text-center py-6">
         <h1 className="text-4xl font-bold">{params.genre} Tabs</h1>
         <p className="text-brand-muted mt-2">
-          {allTabs.length} cifra(s) de {params.genre}
+          {allTabs.length} {params.genre.toLowerCase()} tab{allTabs.length === 1 ? "" : "s"} — free to read
         </p>
       </div>
 
       {allTabs.length === 0 ? (
         <p className="text-brand-muted text-center py-16">
-          Nenhuma cifra encontrada para o gênero "{params.genre}".
+          No tabs found for &quot;{params.genre}&quot; yet.
         </p>
       ) : (
         <div className="columns-1 md:columns-2 xl:columns-3 gap-4">
