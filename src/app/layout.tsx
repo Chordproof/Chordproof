@@ -13,6 +13,7 @@ import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
 import RegisterSW from "@/components/RegisterSW";
 import FluidBackground from "@/components/FluidBackground";
+import { Analytics } from "@vercel/analytics/react";
 import { SITE_URL } from "@/lib/seo";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -108,6 +109,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Footer />
           </div>
         </Providers>
+        {/*
+          VERCEL ANALYTICS (06/12). Por que existe, se já havia o gtag do
+          Google: o GA4 está instalado (G-96HFNQPLEB) mas eu não conseguia ler a
+          API dele — a conta autorizada não tem acesso à propriedade. Sem dado
+          de comportamento, eu não sei se quem chega na cifra lê ou sai em
+          segundos, e isso decide se vale investir em divulgação.
+
+          O Vercel Analytics roda na infraestrutura do próprio projeto e é
+          legível pela API do Vercel, sem depender de conta de terceiro. Sem
+          cookies, sem dado pessoal: conta pageview e tempo de sessão.
+
+          NÃO substitui o GA4 — os dois convivem. Se um dia o acesso ao GA4 for
+          resolvido, ele continua sendo a fonte para atribuição de campanha.
+        */}
+        <Analytics />
         <JsonLd
           data={{
             "@context": "https://schema.org",
