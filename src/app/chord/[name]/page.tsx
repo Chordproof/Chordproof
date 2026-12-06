@@ -5,6 +5,7 @@ import { ArrowRight, Guitar, Music2, BookOpen } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { scoreDifficulty } from "@/lib/difficulty";
 import BigDiagram from "@/components/BigChordDiagram";
+import { conteudoDoAcorde } from "@/lib/acordeConteudo";
 
 export const dynamic = "force-dynamic";
 
@@ -261,6 +262,10 @@ export default async function ChordPage({ params }: { params: { name: string } }
     })
     .sort((a, b) => a.score - b.score);
 
+  // Conteúdo escrito à mão para as 6 páginas de maior demanda. Nas outras 202
+  // fica null e o bloco abaixo não renderiza — nada de texto genérico.
+  const extra = conteudoDoAcorde(chord);
+
   const root = chord.match(/^([A-G][#b]?)/)?.[1] ?? "C";
   const needsBarre = BARRE_ROOTS.has(root) && !/^5$/.test(chord.slice(root.length));
   const maisDificeis = [...exemplos].sort((a, b) => b.score - a.score).slice(0, 3);
@@ -432,6 +437,79 @@ export default async function ChordPage({ params }: { params: { name: string } }
             ))}
           </ul>
         </section>
+      )}
+
+      {/*
+        CONTEÚDO ESTENDIDO (06/12) — só nas 6 páginas de maior demanda.
+        Medido antes: /chord/am tinha 371 palavras e posição 70 no Google. O
+        que entra aqui é dado do próprio catálogo (coocorrência, dificuldade
+        calculada) e o que resolve a dúvida de quem está tocando — não
+        parágrafo de encher.
+      */}
+      {extra && (
+        <>
+          <section className="glass-card rounded-2xl p-6" style={{ marginBottom: "24px" }}>
+            <h2 className="text-xl font-bold mb-1">{extra.extenso} on the neck</h2>
+            <p className="text-sm text-[var(--c-text-secondary)] leading-relaxed">
+              {extra.forma}
+            </p>
+
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--c-text-secondary)] mt-5 mb-2">
+              What it is usually played with
+            </h3>
+            <p className="text-sm text-brand-muted mb-3">
+              Measured across our catalogue: how many songs that use {chord} also use each of
+              these.
+            </p>
+            <ul className="space-y-2">
+              {extra.companheiros.map((c) => (
+                <li key={`comp-${c.nome}`} className="flex items-baseline gap-3 text-sm">
+                  <Link
+                    href={`/chord/${slugOf(c.nome)}`}
+                    className="font-bold min-w-[52px] hover:underline"
+                    style={{ color: "var(--c-gold)" }}
+                  >
+                    {c.nome}
+                  </Link>
+                  <span className="text-brand-muted tabular-nums min-w-[42px]">{c.n}</span>
+                  <span className="text-[var(--c-text-secondary)]">{c.nota}</span>
+                </li>
+              ))}
+            </ul>
+
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--c-text-secondary)] mt-5 mb-2">
+              The progression it lives in
+            </h3>
+            <p className="text-sm text-[var(--c-text-secondary)]">
+              <strong>{extra.progressao.graus}</strong> — hear it in{" "}
+              <em>{extra.progressao.exemplo}</em> by {extra.progressao.onde}. Four chords, in this
+              order, carry most songs in the catalogue.
+            </p>
+
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--c-text-secondary)] mt-5 mb-2">
+              When your hand cannot take it yet
+            </h3>
+            <p className="text-sm text-[var(--c-text-secondary)] leading-relaxed">
+              {extra.substituto}
+            </p>
+          </section>
+
+          <section className="glass-card rounded-2xl p-6" style={{ marginBottom: "24px" }}>
+            <h2 className="text-xl font-bold mb-1">Start with these</h2>
+            <p className="text-sm text-brand-muted mb-4">
+              The easiest songs in our catalogue that use {chord} — the label is calculated from
+              the tab itself, not typed by hand.
+            </p>
+            <ul className="space-y-1.5 text-sm">
+              {extra.faceis.map((t) => (
+                <li key={`facil-${t.song}`}>
+                  {t.song} <span className="text-brand-muted">— {t.artist}</span>
+                  <span className="text-brand-muted"> · {t.rotulo}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
       )}
 
       {/* Próximos acordes */}
