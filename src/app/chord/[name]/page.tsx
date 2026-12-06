@@ -119,6 +119,13 @@ function friendlyName(chord: string): string {
   return out;
 }
 
+/**
+ * Abaixo disto a página de acorde não é indexada. É o MESMO número do corte do
+ * sitemap (`MINIMO_POR_ACORDE` em src/app/sitemap.ts): se mudar num lugar,
+ * mude no outro — senão o Google recebe instruções contraditórias.
+ */
+const MINIMO_PARA_INDEXAR = 5;
+
 const BARRE_ROOTS = new Set(["F", "F#", "Gb", "C#", "Db", "G#", "Ab", "D#", "Eb", "A#", "Bb", "B"]);
 
 /**
@@ -155,12 +162,39 @@ export async function generateMetadata({
   const nice = friendlyName(chord);
   const title = `${chord} chord on guitar — how to play it and the songs that use it`;
   const description = `How to play ${chord} (${nice}) on guitar: fingering, barre and open positions, and the ChordProof tabs that use this chord, ordered from easiest.`;
+
+  /**
+   * PÁGINA DE ACORDE RARO NÃO É INDEXADA — coerente com o sitemap.
+   *
+   * Em 03/12 tirei do sitemap os acordes usados em menos de 5 cifras (686 de
+   * 894): a página deles lista 1 a 4 links e ~283 palavras, e pedir
+   * rastreamento disso gastava a fila do Google — que é o gargalo real
+   * (677 indexadas, 567 "detectadas, não indexadas").
+   *
+   * Faltava o outro lado: sem o sitemap, o Google ainda podia CHEGAR nelas por
+   * link interno. `noindex, follow` fecha isso sem esconder a página de quem já
+   * está nela — o visitante continua usando o diagrama, e o `follow` mantém os
+   * links para as músicas valendo.
+   *
+   * Se a contagem falhar, INDEXA: erra para o lado de não esconder conteúdo.
+   */
+  let raro = false;
+  try {
+    const { count } = await supabase
+      .from("tabs")
+      .select("id", { count: "exact", head: true })
+      .contains("chords_used", [chord]);
+    raro = (count ?? 0) < MINIMO_PARA_INDEXAR;
+  } catch {
+    raro = false;
+  }
+
   return {
     title,
     description,
     alternates: { canonical: `/chord/${slugOf(chord)}` },
     openGraph: { title, description },
-    robots: { index: true, follow: true },
+    robots: raro ? { index: false, follow: true } : { index: true, follow: true },
   };
 }
 
@@ -291,6 +325,45 @@ export default async function ChordPage({ params }: { params: { name: string } }
             sendo Server Component e entregar HTML com conteúdo ao Google */}
         <div className="mt-5">
           <BigDiagram chord={chord} />
+        </div>
+
+        {/*
+          ERROS COMUNS — o que o concorrente não tem (03/12).
+          Por que AQUI: esta é a única página do site que já ranqueia bem.
+          Medido no Search Console: "bar chord b minor" em posição 4,
+          "b chord guitar" em 8, "/chord/dsus2" em 10,7 — enquanto as cifras do
+          catálogo vivem entre 30 e 60. Em vez de disputar "wonderwall chords"
+          com 20 milhões de backlinks, responde-se uma dúvida específica onde a
+          concorrência é quase nula.
+
+          Texto escrito à mão e verificável: cada item descreve algo que dá som
+          abafado ou nota errada. Nada de "pratique todos os dias".
+        */}
+        <div className="mt-6 pt-5 border-t border-[var(--c-hairline)]">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--c-text-secondary)] mb-3">
+            Why it buzzes (and how to fix it)
+          </h3>
+          <ul className="space-y-2.5 text-sm text-[var(--c-text-secondary)] leading-relaxed">
+            {(needsBarre
+              ? [
+                  "The barre finger sits in the MIDDLE of the fret. Move it right behind the fret wire — that is where the string stops most easily.",
+                  "The barre lies flat. Roll the finger slightly onto its bony edge (the side facing the headstock); the soft pad does not press evenly.",
+                  "The thumb is wrapped over the top of the neck. Put it behind the neck, roughly opposite the barre; the strength comes from there.",
+                  "One string in the middle dies. Play it alone: if it is string 3 or 4, the barre finger has a knuckle hollow over it. Shift the hand a few millimetres.",
+                ]
+              : [
+                  "A finger touches the string below it. Keep the fingertips vertical and the nails short.",
+                  "The string is pressed too far from the fret. Right behind the fret needs the least pressure; in the middle of it, the note buzzes.",
+                  "The wrist is collapsed against the neck. Keep a gap wide enough to slide a pencil through.",
+                  "Playing all six strings. Many open chords use five: check the diagram and mute the extra string with the side of a finger.",
+                ]
+            ).map((dica) => (
+              <li key={dica} className="flex gap-2">
+                <span style={{ color: "var(--c-gold)" }}>·</span>
+                <span>{dica}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
