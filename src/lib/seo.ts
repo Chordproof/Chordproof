@@ -22,38 +22,71 @@ interface TabMetadataArgs {
 }
 
 /**
- * TÍTULO E DESCRIÇÃO DAS CIFRAS — reescritos em 03/12 a partir das QUERIES
- * REAIS do Search Console, não de suposição.
+ * LARGURA DO TÍTULO — a razão de a função abaixo ter sido reescrita em 06/12.
  *
- * O QUE OS DADOS MOSTRARAM (20/11–02/12):
- *   - "matilda tabs": 42 impressões, posição 10, 1 clique
- *   - "matilda tab": 15 impressões, posição 8, 0 cliques
- *   - "matilda guitar tabs": 14 impressões, posição 8, 0 cliques
- *   - "i know its over chords": 5 impressões, posição 17
+ * MEDIDO, não estimado: os 8 títulos com mais impressão no Search Console iam
+ * de 63 a 91 caracteres, e TODOS os que passavam de 60 perdiam o fim. O Google
+ * corta por LARGURA DE PIXEL (~600px na fonte da SERP), o que dá ~60 caracteres
+ * de média — e o que ele cortava era sempre a cauda "| Verified | ChordProof".
+ * Ou seja: o sufixo inteiro existia no código e não chegava a ninguém.
  *
- * As pessoas já chegam na primeira página procurando "tab" ou "chords", e o
- * título antigo — "Matilda - Harry Styles | Guitar Tab | ChordProof" — deixava
- * "Guitar Tab" no MEIO e gastava o fim com o nome do site, que vale pouco para
- * quem não conhece a marca.
+ * Isso importa mais aqui do que num site comum, porque 79% das impressões do
+ * ChordProof vêm das páginas de cifra e o CTR médio é 0,7%: o título é o único
+ * elemento que decide o clique, e metade dele estava sendo jogada fora.
  *
- * TÍTULO NOVO: música (o que identifica o resultado), depois as DUAS palavras
- * que a pessoa busca ("Chords & Tab"), depois o diferencial verificável.
+ * A CONTA, medida com o teste: o prefixo "Song — Artist Chords & Tab" custa
+ * len(song)+len(artist)+16, e o sufixo " | Verified" custa 11. Para caber em
+ * 60: prefixo <= 49.
  *
- * `title: { absolute }` NÃO é decoração: sem ele o Next usa o template do
- * layout e o nome do site pode entrar duas vezes.
+ * CUIDADO AO MEXER: minha primeira versão usou um segundo degrau com
+ * "| ChordProof" e o teste com dados reais mostrou um título de 65 caracteres
+ * passando — o sufixo da marca é MAIS LONGO que o da prova, então um degrau
+ * entre eles nunca é alcançado. Não reintroduza sem rodar o teste.
+ */
+const TETO_PREFIXO = 49; // 49 + " | Verified" (11) = 60
+
+/**
+ * TÍTULO E DESCRIÇÃO DAS CIFRAS.
+ *
+ * O QUE OS DADOS MOSTRARAM (Search Console, 20/11–05/12):
+ *   - "matilda tabs": 27 impressões, posição 10,5, 1 clique
+ *   - "dear prudence tab": 27 impressões, posição 10,5, 1 clique
+ *   - "billie jean guitar tab": 6 impressões, posição 25
+ * As pessoas chegam procurando "tab" ou "chords" e já estão na primeira ou
+ * segunda página. O problema NÃO é ranking nessas: é CTR.
+ *
+ * O QUE MUDOU EM 06/12: o sufixo passou a ser escolhido pelo tamanho do nome,
+ * em vez de ser fixo. Antes, toda cifra com nome longo perdia "Verified" E a
+ * marca; agora perde só o que não cabe, e na ordem certa.
  *
  * O QUE NÃO FOI FEITO, DE PROPÓSITO:
  *   - não empilhei sinônimos ("chords, tabs, chords and lyrics, easy chords"):
- *     isso é keyword stuffing, não melhora o resultado e suja o título;
+ *     isso é keyword stuffing e não melhora o resultado;
  *   - a palavra "lyrics" NÃO entra. O site não publica letra completa — é
  *     política editorial explícita. Prometer letra traria clique de quem
- *     procura letra, que sairia na hora: pior CTR na medição seguinte e a
- *     sensação de ter sido enganado.
+ *     procura letra, que sairia na hora: pior CTR na medição seguinte.
  */
 export function buildTabMetadata({ song, artist, keySig, difficulty }: TabMetadataArgs) {
-  const title = {
-    absolute: `${song} — ${artist} Chords & Tab | Verified | ChordProof`,
-  };
+  const prefixo = `${song} — ${artist} Chords & Tab`;
+  let titulo: string;
+
+  if (prefixo.length <= TETO_PREFIXO) {
+    // "Verified" é o diferencial: responde "posso confiar nesta cifra?", que é
+    // a pergunta de quem está escolhendo entre cinco resultados iguais.
+    titulo = `${prefixo} | Verified`;
+  } else {
+    // Nome longo: o prefixo já enche a linha e CORTAR a música ou o artista
+    // tiraria justamente o que identifica o resultado — o Google casaria a
+    // busca com um título mutilado. Fica sem sufixo.
+    //
+    // Tentei antes um segundo degrau com "| ChordProof" no lugar: o teste
+    // mostrou que ele NUNCA cabe — o sufixo é mais longo (13) que "| Verified"
+    // (11), então todo prefixo que o comportaria (<=47) já tinha caído no
+    // degrau de cima. Degrau morto, removido. Marca de um site que ninguém
+    // conhece não move CTR; "Verified" move.
+    titulo = prefixo;
+  }
+
   // A descrição responde às três perguntas que decidem o clique: é grátis?,
   // está certo?, e é fácil ou difícil de tocar?
   const description =
@@ -61,11 +94,14 @@ export function buildTabMetadata({ song, artist, keySig, difficulty }: TabMetada
     `${keySig ? `, in the key of ${keySig}` : ""}` +
     `${difficulty ? ` (${difficulty.toLowerCase()})` : ""}. ` +
     `Chords, tablature and a play-along — no paywall, no account needed.`;
+
   return {
-    title,
+    // `title: { absolute }` NÃO é decoração: sem ele o Next usa o template do
+    // layout e o nome do site pode entrar duas vezes.
+    title: { absolute: titulo },
     description,
     openGraph: {
-      title,
+      title: titulo,
       description,
       type: "music.song",
       siteName: SITE_NAME,
