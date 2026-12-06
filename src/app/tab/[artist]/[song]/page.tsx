@@ -116,17 +116,28 @@ export default async function Page({
         }}
       />
       {/*
-        Texto para o rastreador: garante ao menos um cabeçalho e uma descrição
-        legíveis. sr-only mantém o visual intacto para o usuário.
+        SEM `sr-only` E SEM SEGUNDO <h1> (corrigido 03/12).
+
+        Aqui havia um `<h1 className="sr-only">` e um parágrafo escondido "para o
+        rastreador". Dois problemas medidos no HTML servido:
+
+        1. A página já tem o <h1> VISÍVEL dentro do TabDetail. Saíam DOIS <h1>
+           no mesmo documento (conferido em produção), o que confunde a
+           hierarquia de títulos.
+        2. Texto escondido só para buscador é a definição de cloaking — está nas
+           diretrizes do Google como motivo de ação manual. O ganho é zero e o
+           risco, real.
+
+        No lugar fica conteúdo VISÍVEL: o mesmo texto aparece na tela, logo
+        acima da cifra. O Google lê exatamente o que o usuário lê.
       */}
-      <div className="max-w-5xl mx-auto pt-8 px-4">
-        <h1 className="sr-only">
-          {songName} — {artistName} guitar tab and chords
-        </h1>
-        <p className="sr-only">
-          Free, verified guitar tab and chords for {songName} by {artistName}
+      <div className="max-w-5xl mx-auto pt-6 px-4">
+        <p className="text-sm text-[var(--c-text-secondary)] leading-relaxed max-w-3xl">
+          Free, verified guitar tab and chords for <strong>{songName}</strong> by{" "}
+          <strong>{artistName}</strong>
           {tab?.key_sig ? `, in the key of ${tab.key_sig}` : ""}.
-          Read it online, transpose it, or print it — no paywall.
+          {difficultyLabel ? ` ${difficultyLabel} to play.` : ""} Read it online,
+          transpose it, or print it — no paywall.
         </p>
       </div>
 
