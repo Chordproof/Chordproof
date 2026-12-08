@@ -77,25 +77,39 @@ type LinhaTab = {
 };
 
 /**
+ * CHAVE DE COMPARAÇÃO — SÓ letras e números, nada mais.
+ *
+ * CILADA QUE CUSTOU UM DEPLOY (07/12): a primeira versão tirava espaço, hífen,
+ * `_` e `/`, mas NÃO o `&`. Resultado medido em produção: `/genre/r-b` respondia
+ * 200 com a lista VAZIA — o slug de "R&B" é "rb", e a chave do nome ficava
+ * "r&b", então nunca casavam. Eram 13 cifras de R&B sem página, com a URL
+ * errada publicada no sitemap.
+ *
+ * Agora a regra é a mesma do slug: `[^a-z0-9]` fora. Assim "R&B" -> "rb",
+ * "Rock/Blues Rock" -> "rockbluesrock" e o slug correspondente chegam iguais.
+ */
+function chave(x: string): string {
+  return x.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+/**
  * SLUG -> NOME REAL DO GÊNERO (07/12).
  *
  * A URL virou `alternative-rock`. O banco guarda `Alternative Rock`. Sem esta
  * tradução, a busca exata falharia e a página cairia na reserva do `ilike`,
  * que mistura "Rock" com "Hard Rock".
  *
- * `generoCanonico` compara em minúsculas, tirando espaços, hífens e barras dos
- * dois lados. Assim `alternative-rock`, `Alternative%20Rock` e
- * `Alternative-Rock` chegam todas ao mesmo registro — e a URL limpa é a única
- * que o sitemap publica e a única que o canonical declara.
+ * Assim `alternative-rock`, `Alternative%20Rock` e `Alternative-Rock` chegam
+ * todas ao mesmo registro — e a URL limpa é a única que o sitemap publica e a
+ * única que o canonical declara.
  *
- * A lista vem do próprio catálogo (as que têm cifra), então não há risco de
+ * A lista vem do próprio catálogo (os que têm cifra), então não há risco de
  * inventar gênero: se não estiver no banco, devolve o texto como veio.
  *
  * A leitura é PAGINADA porque o PostgREST corta em 1.000 linhas em silêncio —
  * com 1.166 cifras, uma leitura única já perdeu 166 em outra tela.
  */
 async function generoCanonico(pedido: string): Promise<string> {
-  const chave = (x: string) => x.toLowerCase().replace(/[\s\-_\/]+/g, "");
   const alvo = chave(pedido);
   const nomes = new Set<string>();
   for (let from = 0; from < 5000; from += 1000) {
