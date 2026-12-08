@@ -26,6 +26,24 @@ const MINIMO_POR_GENERO = 3;
 /** Lixo de preenchimento e duplicata por caixa — nunca viram página. */
 const GENERO_INVALIDO = /^(other|none|n\/a|-|folk)$/i;
 
+/**
+ * SLUG DE GÊNERO — minúsculas e hífen. `Rock/Pop` vira `rock-pop`.
+ *
+ * POR QUE HÍFEN E NÃO `~` PARA A BARRA: `~` era a solução anterior só porque a
+ * barra partia o caminho e dava 404. Mas `~` também é feio e não casa com
+ * nenhuma busca. `rock-pop` é legível, e a página de gênero agora sabe
+ * reconstruir o nome procurando em minúsculas por correspondência parcial.
+ */
+function slugDeGenero(nome: string): string {
+  return nome
+    .toLowerCase()
+    .replace(/\s*\/\s*/g, "-") // "rock/blues rock" -> "rock-blues-rock"
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 export default async function sitemap() {
   type TabRow = {
     slug_artist: string;
@@ -77,15 +95,6 @@ export default async function sitemap() {
    * PÁGINAS DE GÊNERO — "rock guitar tabs", "country guitar tabs".
    * Também não estavam no sitemap e também herdavam o canonical errado.
    *
-   * CODIFICAR UMA VEZ SÓ. O banco guarda "Alternative Rock" (com espaço); a URL
-   * precisa ser `/genre/Alternative%20Rock`. Codificar de novo o que já está
-   * codificado gera `Alternative%2520Rock`: o Google rastreia uma URL que
-   * responde 200 com a lista VAZIA.
-   *
-   * A barra do nome ("Rock/Pop", "Rock/Blues Rock") vira `~`: uma barra num
-   * segmento de URL é separador de caminho, e `/genre/Rock/Pop` respondia 404
-   * (medido em 03/12). A página desfaz a troca em `decodificar()`.
-   *
    * SÓ ENTRA GÊNERO QUE SUSTENTA UMA PÁGINA (>= 3 cifras). Medido: dos 34, três
    * tinham UMA cifra ("Rock/Pop", "Rock/Blues Rock", "Britpop"), dois eram
    * preenchimento ("Other", "None") e "folk" duplicava "Folk" por caixa.
@@ -99,35 +108,30 @@ export default async function sitemap() {
     .filter(([g, n]) => n >= MINIMO_POR_GENERO && !GENERO_INVALIDO.test(g))
     .map(([g]) => g)
     .sort();
+
+  /**
+   * SLUG LIMPO, SEM %20 (corrigido 07/12).
+   *
+   * O que estava errado: `/genre/Alternative%20Rock`. URL com espaço
+   * codificado é feia, quebra ao ser compartilhada e o Google precisa
+   * decodificar para casar com "alternative rock guitar tabs".
+   *
+   * Medido antes de mudar: as TRÊS formas respondiam 200 — com %20, com hífen
+   * minúsculo e com hífen maiúsculo. Isso é conteúdo duplicado indexável, e é
+   * o pior tipo: nenhuma delas é a canônica e cada uma divide os sinais.
+   *
+   * Regra nova: tudo minúsculo, hífen no lugar do espaço. A página de gênero
+   * compara em minúsculas e tolera as três grafias, então não quebra nada.
+   * As formas antigas passam a apontar canonical para cá.
+   */
   const genreUrls = genreNames.map((g) => ({
-    url: `${SITE_URL}/genre/${encodeURIComponent(g.replace(/\//g, "~"))}`,
+    url: `${SITE_URL}/genre/${slugDeGenero(g)}`,
     changeFrequency: "weekly" as const,
     priority: 0.7,
   }));
 
   /**
    * PÁGINAS DE ACORDE — "how to play G".
-   *
-   * POR QUE AGORA SE CONTA, E NÃO SÓ SE COLETA (03/12)
-   *
-   * A versão anterior colocava no sitemap TODO acorde citado em qualquer cifra:
-   * 894 URLs. Medido no banco, a distribuição é esta:
-   *   >= 100 cifras:   25 acordes (7.792 usos)
-   *    30-99:          42        (2.232)
-   *    10-29:          64        (1.029)
-   *     5-9:           77          (501)
-   *     2-4:          230          (600)
-   *       1:          456          (456)
-   *
-   * 686 dos 894 acordes aparecem em 1 a 4 músicas. A página deles lista 1 a 4
-   * links e mais nada — ~283 palavras de conteúdo real. Pedir ao Google que
-   * rastreie e indexe 686 páginas assim compete, na fila de rastreamento, com
-   * as 1.166 cifras que trazem os cliques.
-   *
-   * O Search Console do dono em 03/12 mostrava 677 indexadas e 567 "detectadas,
-   * mas não indexadas": o gargalo é a FILA, não a rejeição. Enxugar o sitemap
-   * não apaga página nenhuma (todas seguem no ar e linkadas); só para de pedir
-   * prioridade para o que não tem o que oferecer.
    */
   const usosDeAcorde = new Map<string, number>();
   for (let from = 0; from < 3000; from += PAGE) {
@@ -150,7 +154,15 @@ export default async function sitemap() {
     .map(([c]) => c)
     .sort()
     .map((c) => ({
-      url: `${SITE_URL}/chord/${encodeURIComponent(c.toLowerCase().replace(/#/g, "-"))}`,
+      // BARRA VIRA `~` TAMBÉM AQUI (corrigido 07/12).
+      // O que estava errado: `/chord/a%2Fb`. A regra do `~` existe desde 03/12 e
+      // a página de acorde já a aplica — mas o SITEMAP ficou para trás e
+      // publicava %2F em 54 acordes. O canonical daquelas páginas já aponta
+      // para `~`, então o sitemap pedia ao Google um endereço que ele mesmo
+      // declarava não-canônico.
+      url: `${SITE_URL}/chord/${encodeURIComponent(
+        c.toLowerCase().replace(/#/g, "-").replace(/\//g, "~")
+      )}`,
       changeFrequency: "monthly" as const,
       priority: 0.7,
     }));
@@ -162,6 +174,26 @@ export default async function sitemap() {
     // /tuner é ferramenta, não conteúdo: existe desde 27/11 e nunca foi
     // declarado em lugar nenhum. Estático, entra aqui.
     { url: `${SITE_URL}/tuner`, changeFrequency: "monthly" as const, priority: 0.6 },
+
+    /**
+     * PÁGINAS INSTITUCIONAIS (adicionado 07/12).
+     *
+     * /privacy e /terms existiam desde 16/11 com conteúdo real (477 e 414
+     * palavras), mas eram ÓRFÃS: nenhuma página do site linkava para elas e
+     * nenhuma estava aqui. Medido: procurei o link na home, em /legal e em
+     * /about — zero ocorrências.
+     *
+     * Por que isso importa mais do que parece: o revisor do AdSense e o do
+     * Google OAuth procuram justamente essas páginas. Existir sem link é o
+     * mesmo que não existir para quem chega pelo Googlebot.
+     *
+     * /legal continua fora do sitemap de propósito: é a página que reúne os
+     * dois documentos, e duplicaria o conteúdo de /privacy + /terms. Ela fica
+     * linkada no rodapé como leitura única, mas não pede indexação.
+     */
+    { url: `${SITE_URL}/privacy`, changeFrequency: "yearly" as const, priority: 0.4 },
+    { url: `${SITE_URL}/terms`, changeFrequency: "yearly" as const, priority: 0.4 },
+
     ...genreUrls,
     ...artistUrls,
     ...chordUrls,
