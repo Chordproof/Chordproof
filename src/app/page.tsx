@@ -66,10 +66,23 @@ const difficultyColor: Record<string, string> = {
 
 const formatNumber = (n: number) => n.toLocaleString("en-US");
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
+/**
+ * SLUG DE GÊNERO — igual ao sitemap e à página de gênero (07/12).
+ *
+ * O link daqui usava `encodeURIComponent`, o que produzia
+ * `/genre/Alternative%20Rock`. Medido: as três grafias respondiam 200 — três
+ * URLs do mesmo conteúdo dividindo os sinais. Agora o site inteiro aponta para
+ * a mesma canônica limpa.
+ */
+function slugDeGenero(nome: string): string {
+  return nome
+    .toLowerCase()
+    .replace(/\s*\/\s*/g, "-")
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
 
 /** Tab do dia: estável por dia, sem cron e sem banco. */
 function pickOfTheDay<T>(list: T[]): T | null {
@@ -122,12 +135,9 @@ export default async function HomePage() {
   const totalTabs = rows.length;
   const totalVerified = rows.filter((r) => r.is_verified).length;
 
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
-  const addedThisMonth = rows.filter(
-    (r) => r.created_at && new Date(r.created_at) >= monthStart
-  ).length;
+  // `addedThisMonth` foi REMOVIDO em 07/12 junto com o bloco "0 new tabs":
+  // contar publicações do mês corrente é uma métrica que se volta contra o
+  // site em qualquer mês sem publicação. O total verificado não tem esse risco.
 
   // Gêneros: contagem real, do mais cheio para o mais vazio.
   const genreMap = new Map<string, number>();
@@ -141,7 +151,6 @@ export default async function HomePage() {
     .slice(0, 8);
 
   const verifiedPct = totalTabs > 0 ? Math.round((totalVerified / totalTabs) * 100) : 0;
-  const monthName = MONTHS[new Date().getMonth()];
 
   // Populares: `views` só ordena, nunca aparece na tela.
   const { data: popular } = await supabase
@@ -251,7 +260,7 @@ export default async function HomePage() {
                 {genres.slice(0, 5).map((g) => (
                   <Link
                     key={g.name}
-                    href={`/genre/${encodeURIComponent(g.name)}`}
+                    href={`/genre/${slugDeGenero(g.name)}`}
                     className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border border-[var(--c-hairline)] bg-[var(--c-overlay-soft)] hover:border-brand-gold/40 hover:text-brand-gold transition-colors"
                   >
                     {g.name}
@@ -491,11 +500,24 @@ export default async function HomePage() {
           >
             <div className="flex flex-col md:flex-row md:items-center gap-6 md:gap-8">
               <div className="flex-1">
+                {/*
+                  "0 NEW TABS ADDED IN DECEMBER" (removido 07/12).
+
+                  O bloco mostrava quantas cifras entraram no MÊS CORRENTE. Em
+                  8 de dezembro, sem publicação desde 14/11, isso imprimia
+                  "0 new tabs added in December" — em letras grandes, na home.
+                  O Google lê o HTML servido e trata frescor como sinal de
+                  qualidade; e o visitante lê que o catálogo parou.
+
+                  A troca é por um número que NUNCA vira mentira: o total
+                  verificado. Se o catálogo crescer, o número sobe sozinho; se
+                  ficar parado, continua verdadeiro.
+                */}
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-gold">
-                  <TrendingUp size={12} /> This month
+                  <TrendingUp size={12} /> Verified catalogue
                 </span>
                 <p className="text-2xl md:text-3xl font-bold mt-2">
-                  {formatNumber(addedThisMonth)} new tabs added in {monthName}
+                  {formatNumber(totalVerified)} tabs verified
                 </p>
                 <p className="text-sm text-[var(--c-text-secondary)] mt-1.5">
                   Every one transcribed and checked before it went live. No
