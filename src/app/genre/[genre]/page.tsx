@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /**
  * BUG QUE ISTO CORRIGE (medido em 03/12): gênero com ESPAÇO listava ZERO tabs.
  *
- * O link da home é `/genre/${encodeURIComponent("Alternative Rock")}`, ou seja
+ * O link da home era `/genre/${encodeURIComponent("Alternative Rock")}`, ou seja
  * `/genre/Alternative%20Rock`. O Next entrega o segmento AINDA CODIFICADO em
  * `params.genre`, e a página fazia `.eq("genre", params.genre)` com o valor
  * cru: comparava "Alternative%20Rock" com o banco, onde está "Alternative Rock"
@@ -20,24 +20,19 @@ export const dynamic = "force-dynamic";
  * Southern Rock (17), Grunge (14), R&B (13), Alternative Rock (12),
  * Metal (10), Indie Folk (9), Folk Rock (9), Jazz Pop (8), Latin Rock (7).
  *
- * A CORREÇÃO:
- *  1. `decodificar()`/`codificar()` seguras em TODA comparação e em TODO
- *     canonical. Aceitam "+" (formato de query) e sobrevivem a `%` solto, que
- *     faz `decodeURIComponent` lançar.
- *  2. Tolerância a barra: o banco tem "Rock/Blues Rock" e "Rock/Pop". Se a
- *     busca exata volta vazia, aceita os gêneros que CONTÊM o nome pedido como
- *     um dos termos separados por "/".
+ * A CORREÇÃO, em duas partes:
+ *  1. `decodificar()` seguro em TODA comparação. Aceita "+" (formato de query)
+ *     e sobrevive a `%` solto, que faz `decodeURIComponent` lançar.
+ *  2. `generoCanonico()` traduz o slug da URL para o nome exato do banco.
  */
 
 /**
- * BARRA VIROU `~` NA URL (03/12). O banco tem gêneros com "/" no nome —
- * "Rock/Blues Rock" e "Rock/Pop". Uma barra num segmento de URL é separador de
- * caminho: `/genre/Rock/Pop` casava com NENHUMA rota e respondia 404, então
- * esses gêneros ficavam sem página. Codificar como %2F também não serve: o
- * Next decodifica o segmento antes de comparar e a barra volta a partir o
- * caminho. `~` não aparece em nenhum gênero e é seguro em URL.
+ * BARRA NA URL: virou HÍFEN (07/12; era `~` desde 03/12).
+ * O banco tem "Rock/Blues Rock" e "Rock/Pop". Barra crua parte o caminho e
+ * dava 404; `~` resolvia mas produzia endereço ilegível. Com o slug em hífen,
+ * `rock-blues-rock` é legível e casa com busca. A página aceita as três
+ * grafias antigas via `generoCanonico`, então nenhum link existente quebra.
  */
-const BARRA = "~";
 
 /** Decodifica sem quebrar com "%" solto ou "+" (formato de query). */
 function decodificar(s: string): string {
@@ -50,9 +45,73 @@ function decodificar(s: string): string {
   return v.replace(/\+/g, " ").replace(/~/g, "/");
 }
 
-/** Codifica: `~` representa a barra do nome do gênero. */
-function codificar(g: string): string {
-  return encodeURIComponent(g.replace(/\//g, BARRA));
+/**
+ * SLUG DE GÊNERO — minúsculas e hífen, igual ao sitemap (07/12).
+ *
+ * Antes: `encodeURIComponent` produzia `/genre/Alternative%20Rock`, com espaço
+ * codificado. Medido: as três grafias respondiam 200, ou seja, três URLs do
+ * mesmo conteúdo competindo entre si.
+ *
+ * Agora a canônica é `alternative-rock`. A barra do nome ("Rock/Pop") também
+ * vira hífen, o que elimina de vez a necessidade do `~`.
+ */
+function slug(g: string): string {
+  return g
+    .toLowerCase()
+    .replace(/\s*\/\s*/g, "-")
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+type LinhaTab = {
+  song: string;
+  artist: string;
+  slug_artist: string;
+  slug_song: string;
+  is_verified: boolean;
+  views: number | null;
+  artist_image_url: string | null;
+  genre?: string | null;
+};
+
+/**
+ * SLUG -> NOME REAL DO GÊNERO (07/12).
+ *
+ * A URL virou `alternative-rock`. O banco guarda `Alternative Rock`. Sem esta
+ * tradução, a busca exata falharia e a página cairia na reserva do `ilike`,
+ * que mistura "Rock" com "Hard Rock".
+ *
+ * `generoCanonico` compara em minúsculas, tirando espaços, hífens e barras dos
+ * dois lados. Assim `alternative-rock`, `Alternative%20Rock` e
+ * `Alternative-Rock` chegam todas ao mesmo registro — e a URL limpa é a única
+ * que o sitemap publica e a única que o canonical declara.
+ *
+ * A lista vem do próprio catálogo (as que têm cifra), então não há risco de
+ * inventar gênero: se não estiver no banco, devolve o texto como veio.
+ *
+ * A leitura é PAGINADA porque o PostgREST corta em 1.000 linhas em silêncio —
+ * com 1.166 cifras, uma leitura única já perdeu 166 em outra tela.
+ */
+async function generoCanonico(pedido: string): Promise<string> {
+  const chave = (x: string) => x.toLowerCase().replace(/[\s\-_\/]+/g, "");
+  const alvo = chave(pedido);
+  const nomes = new Set<string>();
+  for (let from = 0; from < 5000; from += 1000) {
+    const { data } = await supabase
+      .from("tabs")
+      .select("genre")
+      .order("id", { ascending: true })
+      .range(from, from + 999);
+    if (!data || data.length === 0) break;
+    for (const r of data as { genre: string | null }[]) {
+      const g = (r.genre || "").trim();
+      if (g) nomes.add(g);
+    }
+    if (data.length < 1000) break;
+  }
+  return Array.from(nomes).find((n) => chave(n) === alvo) ?? pedido;
 }
 
 /**
@@ -67,8 +126,8 @@ function codificar(g: string): string {
  * cifra encontrada") num site que é inteiro em inglês — corrigido junto.
  */
 export async function generateMetadata({ params }: { params: { genre: string } }) {
-  const g = decodificar(params.genre);
-  const canonic = `/genre/${codificar(g)}`;
+  const g = await generoCanonico(decodificar(params.genre));
+  const canonic = `/genre/${slug(g)}`;
   return {
     title: `${g} guitar tabs — free, verified | ChordProof`,
     description: `Free verified ${g.toLowerCase()} guitar tabs and chords. Read the whole tab without an account, with playback, chord diagrams and a difficulty worked out from the chart.`,
@@ -82,19 +141,9 @@ export async function generateMetadata({ params }: { params: { genre: string } }
   };
 }
 
-type LinhaTab = {
-  song: string;
-  artist: string;
-  slug_artist: string;
-  slug_song: string;
-  is_verified: boolean;
-  views: number | null;
-  artist_image_url: string | null;
-  genre?: string | null;
-};
-
 export default async function GenrePage({ params }: { params: { genre: string } }) {
-  const genero = decodificar(params.genre);
+  const pedido = decodificar(params.genre);
+  const genero = await generoCanonico(pedido);
 
   const CAMPOS = "song, artist, slug_artist, slug_song, is_verified, views, artist_image_url";
 
