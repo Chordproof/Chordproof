@@ -29,10 +29,12 @@ const GENERO_INVALIDO = /^(other|none|n\/a|-|folk)$/i;
 /**
  * SLUG DE GÊNERO — minúsculas e hífen. `Rock/Pop` vira `rock-pop`.
  *
- * POR QUE HÍFEN E NÃO `~` PARA A BARRA: `~` era a solução anterior só porque a
- * barra partia o caminho e dava 404. Mas `~` também é feio e não casa com
- * nenhuma busca. `rock-pop` é legível, e a página de gênero agora sabe
- * reconstruir o nome procurando em minúsculas por correspondência parcial.
+ * ATENÇÃO: esta função tem de produzir EXATAMENTE o mesmo resultado que a que
+ * existe em `src/app/genre/[genre]/page.tsx`. Se uma mudar e a outra não, o
+ * sitemap passa a publicar URL que a página não reconhece — e o sintoma é uma
+ * página de gênero VAZIA respondendo 200, que foi o que aconteceu com /genre/r-b.
+ *
+ * Regra: `[^a-z0-9]` fora. É o que faz "R&B" virar `rb`, igual dos dois lados.
  */
 function slugDeGenero(nome: string): string {
   return nome
@@ -193,6 +195,12 @@ export default async function sitemap() {
      */
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly" as const, priority: 0.4 },
     { url: `${SITE_URL}/terms`, changeFrequency: "yearly" as const, priority: 0.4 },
+    // /contact e /dmca existem desde 07/12 (antes: 404). Contact é a página
+    // que o AdSense e o OAuth procuram; DMCA é o procedimento do §512 para um
+    // site que publica cifra. Não são conteúdo que traz visita, mas precisam
+    // ser rastreáveis — o revisor chega por aqui, não pela URL digitada.
+    { url: `${SITE_URL}/contact`, changeFrequency: "yearly" as const, priority: 0.4 },
+    { url: `${SITE_URL}/dmca`, changeFrequency: "yearly" as const, priority: 0.4 },
 
     ...genreUrls,
     ...artistUrls,
