@@ -13,6 +13,10 @@ import Link from "next/link";
  * se você digitar a URL é, para o robô que decide aprovação, uma página que
  * não existe.
  *
+ * /contact e /dmca entraram em 07/12: as duas respondiam 404. Contact é onde o
+ * revisor procura; DMCA é o que sustenta o safe harbor do §512 para um site que
+ * publica cifra de obra de terceiro.
+ *
  * DECISÃO DE ARQUITETURA: "Privacy" e "Terms" como links separados, e "Legal"
  * continua levando à página que reúne os dois. Não removi /legal porque ela já
  * está indexada e recebe visitas; mas agora cada documento tem seu endereço
@@ -33,10 +37,12 @@ export default function Footer() {
             <Link href="/about" className="hover:text-[var(--c-text)] transition-colors duration-200">About</Link>
             <Link href="/privacy" className="hover:text-[var(--c-text)] transition-colors duration-200">Privacy</Link>
             <Link href="/terms" className="hover:text-[var(--c-text)] transition-colors duration-200">Terms</Link>
+            <Link href="/dmca" className="hover:text-[var(--c-text)] transition-colors duration-200">DMCA</Link>
             <Link href="/legal" className="hover:text-[var(--c-text)] transition-colors duration-200">Legal</Link>
             <Link href="/learn" className="hover:text-[var(--c-text)] transition-colors duration-200">Learn</Link>
             <Link href="/browse" className="hover:text-[var(--c-text)] transition-colors duration-200">Browse</Link>
             <Link href="/request" className="hover:text-[var(--c-text)] transition-colors duration-200">Request</Link>
+            <Link href="/contact" className="hover:text-[var(--c-text)] transition-colors duration-200">Contact</Link>
           </div>
         </div>
       </div>
