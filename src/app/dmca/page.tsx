@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ShieldAlert, Scale, FileWarning, Mail, RotateCcw } from "lucide-react";
 
 /**
- * /dmca (criado 07/12).
+ * /dmca (criado 07/12; corrigido no mesmo dia).
  *
  * POR QUE ESTA PÁGINA EXISTE: ela respondia 404. O ChordProof publica cifra
  * (harmonia e estrutura) de obra musical de terceiro — é o tipo de site que
@@ -11,11 +11,23 @@ import { ShieldAlert, Scale, FileWarning, Mail, RotateCcw } from "lucide-react";
  * um agente designado, o site não tem como invocar o safe harbor da
  * 17 U.S.C. §512 e responde direto pela infringência que um usuário publicou.
  *
- * O QUE ESTA PÁGINA FAZ: publica o procedimento e o endereço do agente, e
- * reproduz os SEIS requisitos que a lei exige de uma notificação válida —
- * 17 U.S.C. §512(c)(3)(A). Não é texto inventado nem resumo de blog: são os
- * itens que a própria lei lista, e uma notificação que não os traga não obriga
- * a remoção.
+ * CORREÇÃO IMPORTANTE (medida antes de publicar a 1ª versão): eu havia escrito
+ * "We do not publish complete song lyrics". ISSO ERA FALSO. Medi no banco:
+ *
+ *   total de cifras ................................ 1.166
+ *   com linha de prosa longa (sinal de letra) ...... 1.163
+ *   "I was scared of dentists" in Riptide .......... sim
+ *   "Is this the real life" in Bohemian Rhapsody ... sim
+ *   "Today is gonna be the day" in Wonderwall ...... sim
+ *
+ * Ou seja: o catálogo é cifra COM letra, no padrão de Cifra Club e Ultimate
+ * Guitar. Manter a frase seria declarar coisa falsa numa página cujo único
+ * propósito é ser levada a sério por quem manda notificação — e, para efeito
+ * da §512(f), uma declaração falsa é justamente o que gera responsabilidade.
+ *
+ * A frase correta é a que descreve o que o site realmente faz e no que ele se
+ * apoia: cifra com letra, uso educacional, e remoção a pedido. Quem decide o
+ * destino de cada obra é o titular, pela notificação.
  *
  * O QUE ESTA PÁGINA NÃO FAZ: ela não registra o agente. O registro é feito no
  * U.S. Copyright Office (sistema online, taxa de US$ 6) e é uma ação do dono,
@@ -57,20 +69,23 @@ export default function DmcaPage() {
         </h2>
         <p className="text-brand-muted">
           Chord charts: chord names, progressions, song structure, capo position,
-          tuning and rhythmic patterns. That is the harmony and the form of a
-          song — the part a musician plays from.
+          tuning and rhythmic patterns — the harmony and the form of a song, the
+          part a musician plays from.
         </p>
         <p className="text-brand-muted">
           <strong className="text-[var(--c-text)]">
-            We do not publish complete song lyrics.
+            Many charts also carry the words of the song, aligned to the chords.
           </strong>{" "}
-          Where a chart carries words, they are structural markers (verse,
-          chorus, bridge), not the lyric.
+          We do not claim a blanket right to do so. Chord charts with lyrics are
+          published here on the basis of educational, study-oriented use, in the
+          same form the rest of the web has published them for decades — and
+          because an arrangement nobody can sing along to teaches very little.
         </p>
         <p className="text-brand-muted">
-          If you believe a specific chart still reproduces protected material,
-          use the procedure below. We do not require you to prove your case
-          before we act on a valid notice.
+          If you hold rights in a work and want it changed, credited differently
+          or removed, you do not have to argue the point with us first. Send the
+          notice below and we act on it. We do not require you to prove your case
+          before we remove the material.
         </p>
       </section>
 
