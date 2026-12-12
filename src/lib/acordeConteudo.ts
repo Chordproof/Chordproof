@@ -27,6 +27,12 @@
  * Am/G=55 quando o valor real é 352. Sempre conferir a coocorrência contra uma
  * segunda consulta antes de publicar.
  *
+ * TODA MÚSICA CITADA AQUI TEM DE EXISTIR NO CATÁLOGO. Já errei: citei
+ * "Renegades" (X Ambassadors) numa progressão e a música não está no banco —
+ * o texto mandava o leitor para um 404. Verificar com:
+ *
+ *   select song from tabs where song ilike '%nome%';
+ *
  * REGRA DE MANUTENÇÃO: a página continua contando AO VIVO no banco. Se o texto
  * divergir do número exibido, o texto é a fonte errada.
  */
@@ -125,7 +131,7 @@ export const ACORDES: Record<string, AcordeConteudo> = {
       { nome: "C", n: 325, nota: "Em–C–G is a loop that never settles" },
       { nome: "A", n: 278, nota: "the 5–4 change in the key of A" },
     ],
-    progressao: { graus: "Em – C – G – D", exemplo: "Zombie", onde: "The Cranberries" },
+    progressao: { graus: "Em – C7M – G6 – D6(9)/F#", exemplo: "Zombie", onde: "The Cranberries" },
     substituto:
       "There is no easier version — this is the easy version. If it buzzes, the pressure is wrong, not the shape.",
     faceis: [
@@ -244,7 +250,14 @@ export const ACORDES: Record<string, AcordeConteudo> = {
       { nome: "Am", n: 343, nota: "the relative minor — same notes, different centre" },
       { nome: "Em", n: 325, nota: "C–Em–G is a loop that never resolves" },
     ],
-    progressao: { graus: "C – G – Am – F", exemplo: "Renegades", onde: "X Ambassadors" },
+    /*
+     * "Renegades" (X Ambassadors) era a citação original e NÃO EXISTE NESTE
+     * CATÁLOGO — verifiquei depois de publicar. Angela (The Lumineers) foi
+     * confirmada no banco com C, G, Am e F juntos, e a tab responde 200.
+     * Regra: toda música citada numa página tem de existir no catálogo, senão
+     * o texto manda o leitor para um 404.
+     */
+    progressao: { graus: "C – G – Am – F", exemplo: "Angela", onde: "The Lumineers" },
     substituto:
       "If the stretch across three frets hurts, play Cadd9 instead — two fingers, one extra note, same function in almost every song.",
     faceis: [
