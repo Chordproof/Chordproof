@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { scoreDifficulty } from "@/lib/difficulty";
 import BigDiagram from "@/components/BigChordDiagram";
 import { conteudoDoAcorde } from "@/lib/acordeConteudo";
+import { lessonFor } from "@/lib/chordLessons";
 
 export const dynamic = "force-dynamic";
 
@@ -262,9 +263,27 @@ export default async function ChordPage({ params }: { params: { name: string } }
     })
     .sort((a, b) => a.score - b.score);
 
-  // Conteúdo escrito à mão para as 6 páginas de maior demanda. Nas outras 202
-  // fica null e o bloco abaixo não renderiza — nada de texto genérico.
+  // Conteúdo escrito à mão para os acordes de maior demanda.
   const extra = conteudoDoAcorde(chord);
+
+  /**
+   * A LIÇÃO, RENDERIZADA NO SERVIDOR (09/12).
+   *
+   * O QUE ESTAVA ERRADO: `chordLessons.ts` existe desde antes e tem lições
+   * escritas à mão por acorde (digitação, o truque físico, o erro mais comum).
+   * Mas ela só era usada dentro de `ChordLessonBlock`, que é um tooltip de
+   * hover na cifra — componente de cliente. Na PÁGINA de acorde, que é Server
+   * Component, o Google só recebia o parágrafo genérico de "open strings" ou
+   * "barre", IGUAL em todas as 208 páginas.
+   *
+   * Medido em 09/12: /chord/eb com 430 palavras e posição 81; /chord/g com 50
+   * impressões e posição 61. Conteúdo genérico repetido em 208 URLs é o padrão
+   * que o Google trata como raso.
+   *
+   * Aqui a lição específica entra no HTML servido. Custo zero de redação para
+   * 200 acordes: o texto já estava escrito, só não era lido por ninguém.
+   */
+  const licao = lessonFor(chord);
 
   const root = chord.match(/^([A-G][#b]?)/)?.[1] ?? "C";
   const needsBarre = BARRE_ROOTS.has(root) && !/^5$/.test(chord.slice(root.length));
@@ -331,6 +350,41 @@ export default async function ChordPage({ params }: { params: { name: string } }
         <div className="mt-5">
           <BigDiagram chord={chord} />
         </div>
+
+        {/*
+          A LIÇÃO ESPECÍFICA — no HTML servido, não no popup (09/12).
+
+          Antes este bloco não existia aqui: a lição só aparecia no tooltip de
+          hover da cifra, que é componente de cliente. O Google recebia apenas
+          o parágrafo genérico acima, idêntico em 208 páginas.
+        */}
+        {licao && (
+          <div className="mt-6 pt-5 border-t border-[var(--c-hairline)]">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--c-text-secondary)] mb-3">
+              Playing {chord} — the fingering, the trick, the mistake
+            </h3>
+            <dl className="space-y-3 text-sm text-[var(--c-text-secondary)] leading-relaxed">
+              <div>
+                <dt className="font-bold text-[var(--c-text)]">The fingering</dt>
+                <dd>{licao.shape}</dd>
+              </div>
+              <div>
+                <dt className="font-bold text-[var(--c-text)]">The trick</dt>
+                <dd>{licao.tip}</dd>
+              </div>
+              <div>
+                <dt className="font-bold text-[var(--c-text)]">The mistake</dt>
+                <dd>{licao.mistake}</dd>
+              </div>
+              {licao.next && (
+                <div>
+                  <dt className="font-bold text-[var(--c-text)]">After this</dt>
+                  <dd>{licao.next}</dd>
+                </div>
+              )}
+            </dl>
+          </div>
+        )}
 
         {/*
           ERROS COMUNS — o que o concorrente não tem (03/12).
@@ -440,7 +494,7 @@ export default async function ChordPage({ params }: { params: { name: string } }
       )}
 
       {/*
-        CONTEÚDO ESTENDIDO (06/12) — só nas 6 páginas de maior demanda.
+        CONTEÚDO ESTENDIDO (06/12; ampliado em 09/12).
         Medido antes: /chord/am tinha 371 palavras e posição 70 no Google. O
         que entra aqui é dado do próprio catálogo (coocorrência, dificuldade
         calculada) e o que resolve a dúvida de quem está tocando — não
