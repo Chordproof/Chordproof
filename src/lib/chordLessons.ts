@@ -105,6 +105,22 @@ export const CHORD_LESSONS: Record<string, ChordLesson> = {
     next: "B7, which drops the ring-finger barre. It is enough for almost every song in the key of E.",
   },
 
+  /*
+   * Gb e F# SÃO O MESMO ACORDE. O banco guarda as duas grafias (46 músicas
+   * escrevem Gb, 88 escrevem F#), e sem uma lição própria o Gb caía no texto
+   * genérico de "maior puro" — que não diz o único fato que importa para quem
+   * chegou aqui por esse nome.
+   */
+  Gb: {
+    shape:
+      "The same shape as F#: barre the index across all six strings at the 2nd fret. Ring finger, 4th fret, A string. Little finger, 4th fret, D string. Middle finger, 3rd fret, G string.",
+    tip:
+      "Gb and F# are the same note and the same shape — only the spelling changes. A tab writes Gb when the song is in a flat key and F# when it is in a sharp key. If you can play F#, you can already play this.",
+    mistake:
+      "Thinking it is a different chord to learn. It is not: the hand does exactly what F# does, on the same fret.",
+    next: "F#. Same shape, and the F# page lists more songs, so start there if the name is what confused you.",
+  },
+
   // ----------------------------------------------------------------- menores
   Am: {
     shape:
@@ -217,7 +233,7 @@ export const CHORD_LESSONS: Record<string, ChordLesson> = {
   },
   D7: {
     shape:
-      "Index finger, 1st fret, B string. Middle finger, 2nd fret, high E. Ring finger, 3rd fret, B... ",
+      "Index finger, 1st fret, B string. Middle finger, 2nd fret, high E. Ring finger, 3rd fret, B string. The D string rings open.",
     tip:
       "D7 pulls toward G, the way G7 pulls toward C. Try D7 to G and hear it lean.",
     mistake:
@@ -228,8 +244,11 @@ export const CHORD_LESSONS: Record<string, ChordLesson> = {
   Cadd9: {
     shape:
       "Middle finger, 2nd fret, D string. Ring finger, 3rd fret, A string. Little finger, 3rd fret, B string. The G and high E ring open — there is no 1st fret in this shape.",
+    // O NOME PROMETE UMA NONA e o texto antigo não a explicava. "add9" =
+    // "added ninth", e uma nona é o mesmo som que a segunda, uma oitava acima.
+    // Aqui ela é a nota D — a corda D solta, tocada junto com o C na 5ª corda.
     tip:
-      "Cadd9 and G share three fingers in the same places, so changing between them costs almost nothing. That is why the pair shows up everywhere in acoustic music.",
+      "The ninth is a D, and you are already holding it: the open D string. Nothing is added by a finger — the shape just lets that string ring against the C. The name 'add9' means exactly that: a plain C triad plus the ninth, and no seventh. It is also why Cadd9 and G share three fingers: the change costs almost nothing.",
     mistake:
       "The little finger lands on the G string instead of the B — the open G is what gives Cadd9 its shimmer, and pressing it kills the chord.",
   },
