@@ -61,126 +61,121 @@ export const CHORD_LESSONS: Record<string, ChordLesson> = {
   },
   E: {
     shape:
-      "Index finger, 1st fret, G string. Middle finger, 2nd fret, A string. Ring finger, 2nd fret, D string. All six strings ring.",
+      "Index finger, 1st fret, G string. Middle finger, 2nd fret, A string. Ring finger, 2nd fret, D string. The three thinnest strings ring open.",
     tip:
-      "E is the fullest-sounding open chord because nothing is muted. Use it to check your hand: if all six ring, your fingers are standing properly.",
+      "E is the fullest chord on the guitar — all six strings sound. Let the whole hand hang, with the thumb low behind the neck.",
     mistake:
-      "Pressing far from the fret and pushing hard to compensate — the note bends sharp and your hand cramps.",
+      "The index finger lies flat and damps the B string. Keep it curled so only the G string is pressed.",
+    next: "Am, the same shape one string moved — and the shape that, barred, becomes F.",
+  },
+  F: {
+    shape:
+      "Barre the index across all six strings at the 1st fret. Ring finger, 3rd fret, A string. Little finger, 3rd fret, D string. Middle finger, 2nd fret, G string.",
+    tip:
+      "The barre is the index finger's bony edge, not its pad. Roll the finger slightly toward the headstock and the six strings stop more evenly.",
+    mistake:
+      "The thumb wraps over the top of the neck, and the barre loses all its force. Put the thumb behind the neck, opposite the barre.",
+    next: "Move the whole shape up two frets and it is G. That is what makes a barre chord worth the work.",
   },
   G: {
     shape:
-      "Middle finger, 3rd fret, low E. Index finger, 2nd fret, A string. Ring finger, 3rd fret, high E. The D, G and B ring open.",
+      "Middle finger, 3rd fret, low E. Index finger, 2nd fret, A string. Ring finger, 3rd fret, high E. The D, G and B strings ring open.",
     tip:
-      "Drop the wrist so the palm does not touch the B string. G looks easy and then the B goes silent — that is almost always the palm, not the fingers.",
+      "Three fingers on three different frets and strings — the shape looks scattered but the hand barely moves. The ring finger on the high E is what gives G its top end.",
     mistake:
-      "The B string dies under the hand. Raise the knuckles and check the string rings before you strum.",
-    next:
-      "C and D. G, C and D is the most common three-chord progression in rock and country.",
+      "The ring finger lands on the B string instead of the high E. Check the B string: it must ring open or the chord loses its brightness.",
+    next: "C, then D. G, C and D in that order is the first progression worth learning by heart.",
   },
   A: {
     shape:
-      "Index finger, 2nd fret, D string. Middle finger, 2nd fret, G string. Ring finger, 2nd fret, B string.",
+      "Index, middle and ring fingers on the 2nd fret of the D, G and B strings. The high E rings open, the low E stays out.",
     tip:
-      "Three fingers on the same fret look crowded, and that is fine — squeeze them together at an angle. Many players lay the index finger flat across the three strings instead, which is cleaner for some hands.",
+      "The three fingers crowd into one fret. Keep the tips vertical and close to the fret wire — standing them up is what stops the high E going dead.",
     mistake:
-      "The high E is muted because the ring finger leans into it. Curl the tip so it stays clear.",
-    next: "D and E. A to D to E is the classic three-chord turnaround.",
+      "The fingers lie flat and damp the thin E. If the top string sounds dull, arch the fingers.",
+    next: "D and E. A, D and E is the same three-chord shape of song as G, C and D.",
+  },
+  B: {
+    shape:
+      "Barre the index at the 2nd fret across the A to high E strings. Ring finger flat across the 4th fret of the D, G and B strings. Middle finger, 3rd fret, A string.",
+    tip:
+      "The ring finger has to act as a small barre and press three strings at once. Curl it just enough to clear the thin E while still holding the three below.",
+    mistake:
+      "Squeezing harder instead of moving the barre closer to the fret. Three millimetres change the whole chord.",
+    next: "B7, which drops the ring-finger barre. It is enough for almost every song in the key of E.",
   },
 
   // ----------------------------------------------------------------- menores
   Am: {
     shape:
-      "Index finger, 1st fret, B string. Middle finger, 2nd fret, D string. Ring finger, 2nd fret, G string. High E rings open.",
+      "Index finger, 1st fret, B string. Middle finger, 2nd fret, D string. Ring finger, 2nd fret, G string. The high E and the A string ring open.",
     tip:
-      "Am is C with one finger moved. If you can play C, you already know half of this one — learn them together.",
-    mistake: "The high E goes silent from the ring finger leaning over.",
-    next: "C and G. Am, C and G is the same progression as C, G and Am — just starting elsewhere.",
+      "Am is E major with one finger moved. Play E, then move the index off the G string and put the middle on the B string, 1st fret — that single move is what makes it minor.",
+    mistake:
+      "The ring finger sits too far from the fret and the G string buzzes. Move it right behind the wire.",
+    next: "C, then G. Am, C and G is the backbone of thousands of songs.",
   },
   Em: {
     shape:
       "Middle finger, 2nd fret, A string. Ring finger, 2nd fret, D string. Everything else rings open.",
     tip:
-      "Two fingers, six strings ringing. This is the easiest chord on the guitar and the right place to start if you are still learning to press a string.",
-    mistake: "Pressing too hard. Em needs almost no force — squeeze and the notes go sharp.",
+      "Two fingers, six strings, nothing muted. This is the first chord most people can make sound clean, and it is the right place to start.",
+    mistake:
+      "Pressing so hard the open strings go sharp. Em needs surprisingly little pressure.",
+    next: "G, which shares the same two fingers in almost the same place.",
   },
   Dm: {
     shape:
-      "Middle finger, 2nd fret, G string. Ring finger, 3rd fret, B string. Index finger, 1st fret, high E.",
+      "Index finger, 1st fret, high E string. Middle finger, 2nd fret, G string. Ring finger, 3rd fret, B string. The D string rings open, the low E and A stay out.",
     tip:
-      "It is the D shape with one finger moved: the middle finger slides from the high E up to the G string, and the index takes the 1st fret of the high E. Learn D and the step is tiny.",
+      "Dm is D with the middle finger moved from the high E to the G string. If you can play D, you are one finger away.",
     mistake:
-      "The high E lands on the 1st fret, one fret below D — if the index stays where it was for D, the chord sounds like D with an odd note on top.",
+      "The high E is muted because the index lies flat. Curl it so only the thin string is held.",
+    next: "F, the relative major — Dm and F swap without changing the mood much.",
   },
   Bm: {
     shape:
-      "Barre the A to high E strings at the 2nd fret. Ring and little finger on the 4th fret of the D and G strings, middle finger on the 3rd fret of the B string.",
+      "Barre the index at the 2nd fret across the A to high E strings. Ring finger, 4th fret, D string. Little finger, 4th fret, G string. Middle finger, 3rd fret, B string.",
     tip:
-      "The barre covers FIVE strings, not six — the low E is muted. Trying to barre all six is what makes Bm feel impossible. This is the Am shape moved up two frets.",
+      "Five strings, not six — the low E stays out. Barring only what sounds is easier and it is how the shape is written.",
     mistake:
-      "The B string dies right under the joint of the index finger. Rotate the finger slightly so the string sits on the flat bone, not in the crease.",
+      "One string in the middle dies because the barre finger's knuckle hollow sits over it. Shift the whole hand a couple of millimetres.",
+    next: "Bm7, which needs one finger less above the barre. Learn it first if the barre hurts.",
+  },
+  Gm: {
+    shape:
+      "Barre the index across all six strings at the 3rd fret. Ring finger, 5th fret, A string. Little finger, 5th fret, D string. Middle finger, 4th fret, G string.",
+    tip:
+      "The E-shape barre, three frets up. Narrower frets make the stretch easier than F, so it is often the first barre that actually rings.",
+    mistake:
+      "The barre is too far from the 3rd fret wire. Move it right up against it.",
+  },
+  Cm: {
+    shape:
+      "Barre the index at the 3rd fret across the A to high E strings. Ring finger, 5th fret, D string. Little finger, 5th fret, G string. Middle finger, 4th fret, B string.",
+    tip:
+      "The A-shape barre in its minor form: everything is one string closer than the major version.",
+    mistake:
+      "The index only covers the top strings and the A string dies. Press the whole five-string span.",
   },
 
-  Bm7: {
-    shape:
-      "Barre the A to high E strings at the 2nd fret. Ring finger on the 4th fret of the D string, middle finger on the 2nd fret of the G string, and the B string rings free.",
-    tip:
-      "This is the easiest barre on the site, and the reason the Learn path starts here: five strings at the 2nd fret, and one note (the B string) rings open instead of being pressed. If F feels impossible, Bm7 is the gentler way in — the hand learns the shape before it meets the 1st fret.",
-    mistake:
-      "Pressing all six strings. The low E is muted and the B string is left open — barring them makes the chord sound wrong, not just harder.",
-    next: "Bm, which adds the 3rd fret of the B string under the same barre.",
-  },
-
-  // ----------------------------------------------------------------- pestana
-  F: {
-    shape:
-      "Index finger barres all six strings at the 1st fret. Middle finger, 2nd fret, G string. Ring finger, 3rd fret, A string. Little finger, 3rd fret, D string.",
-    tip:
-      "Press with the SIDE of the index, not the flat, and keep it close to the fret wire. The thumb behind the neck is a lever, not a clamp — pulling the neck back with the thumb does most of the work.",
-    mistake:
-      "The B string dies in the crease of the finger, and the hand squeezes harder to fix it — which makes it worse. Rotate the index, do not crush it.",
-    next:
-      "F# and G. F's shape is the same moving up the neck: every fret you move it is one semitone. Learn this shape and you own twelve chords.",
-  },
-  "F#": {
-    shape:
-      "The same shape as F, moved up two frets: barre at the 2nd fret, with the ring, little and middle fingers on the 4th and 3rd frets.",
-    tip:
-      "If F works, F# works — it is the identical shape two frets higher. This is the point of barre chords: one shape, any key.",
-    mistake:
-      "Squeezing harder than at F. Higher up the neck the strings need LESS pressure, not more.",
-  },
+  // ---------------------------------------------------------------- pestana
   Bb: {
     shape:
-      "An A-shape barre at the 1st fret: index across the A to high E strings, ring finger across the 3rd fret of D, G and B.",
+      "Barre the index across all six strings at the 1st fret. Ring finger, 3rd fret, D string. Little finger, 3rd fret, G string. Middle finger, 2nd fret, B string.",
     tip:
-      "This is the other barre family — the A shape moved up. F is the E shape, Bb is the A shape: two shapes cover every major chord on the neck.",
+      "Bb is the A shape moved up one fret and barred. If you can play A, your fingers already know the shape — only the index is new.",
     mistake:
-      "The high E is muted because the index does not reach it. Push the knuckle of the index slightly past the neck edge.",
+      "The barre presses in the middle of the fret instead of right behind the wire. That is the difference between a clean chord and a thud.",
+    next: "B, the same shape one fret up. Barre chords move, and that is the whole point.",
   },
-
-  // -------------------------------------------------------------- com sétima
-  G7: {
+  'F#': {
     shape:
-      "G with the little finger added on the 1st fret of the high E. Index on 2nd fret A, middle on 3rd fret low E.",
+      "Barre the index across all six strings at the 2nd fret. Ring finger, 4th fret, A string. Little finger, 4th fret, D string. Middle finger, 3rd fret, G string.",
     tip:
-      "G7 wants to go to C. Play G7 and stop — you will hear the chord leaning forward. That is what a seventh does: it pulls.",
-    mistake: "The little finger mutes the B string by collapsing onto it.",
-  },
-  A7: {
-    shape:
-      "Index finger, 2nd fret, D string. Ring finger, 2nd fret, B string. The A, G and high E strings ring open.",
-    tip:
-      "Only two fingers, and it still sounds full — A7 is often easier than A for a beginner. Use it wherever you would reach for A but want a bit of grit.",
+      "F# is F moved up two frets — identical shape, identical fingers. Once one barre chord rings, the rest are the same chord in a different place.",
     mistake:
-      "Adding the middle finger out of habit. A has three fingers; A7 has two, and the open G string is what makes it sound like a seventh.",
-  },
-  D7: {
-    shape:
-      "Index finger, 2nd fret, G string. Middle finger, 1st fret, B string. Ring finger, 2nd fret, high E.",
-    tip:
-      "D7 pulls toward G, the way G7 pulls toward C. Try D7 to G and hear it lean.",
-    mistake:
-      "The middle finger always wants to go back to the 2nd fret, where it sits for D. D7 puts it on the 1st — that is the note that makes it a seventh.",
+      "The hand relaxes as it moves up the neck, and the barre stops pressing. Keep the same pressure you used at F.",
   },
   B7: {
     shape:
@@ -191,8 +186,7 @@ export const CHORD_LESSONS: Record<string, ChordLesson> = {
       "The four fingers crowd the 2nd fret and one ends up on top of another string. Check the B string: it must ring free between the ring and little fingers.",
   },
   Em7: {
-    shape:
-      "One finger: middle finger on the 2nd fret of the A string. Everything else rings open.",
+    shape: "One finger: middle finger on the 2nd fret of the A string. Everything else rings open.",
     tip:
       "The single easiest chord shape there is. Em7 is a good first chord if pressing a note feels hard.",
     mistake: "Pressing so hard that the six open strings go sharp.",
@@ -202,6 +196,32 @@ export const CHORD_LESSONS: Record<string, ChordLesson> = {
       "Am with the ring finger lifted: index on 1st fret B, middle on 2nd fret D. G string rings open.",
     tip: "Am7 is Am minus a finger — softer, and it does not demand a resolution.",
     mistake: "The G string buzzes when the middle finger is too far from the fret.",
+  },
+  Bm7: {
+    shape:
+      "Barre the index at the 2nd fret across the A to high E strings. Ring and middle fingers on the 4th fret of the D and G strings. Little finger, 3rd fret, B string.",
+    tip:
+      "Bm7 needs one finger less above the barre than Bm, and that is why it is the right first barre chord: five strings, second fret, three fingers.",
+    mistake:
+      "The little finger lands on the fret instead of behind it and the B string dies. Move it toward the wire.",
+    next: "Bm, which adds the ring finger to the 4th fret of the G string.",
+  },
+  A7: {
+    shape:
+      "Index, middle and ring fingers on the 2nd fret of the D, G and B strings — with the ring finger on the B string LIFTED, so it rings open.",
+    tip:
+      "A7 is A with one finger removed, not one added. The open B string is the seventh, and it is what makes the chord lean forward.",
+    mistake:
+      "Leaving the ring finger pressed on the B string. That gives plain A — the seventh never sounds.",
+    next: "D. A7 pulls hard to D, and that pull is the whole reason the seventh exists.",
+  },
+  D7: {
+    shape:
+      "Index finger, 1st fret, B string. Middle finger, 2nd fret, high E. Ring finger, 3rd fret, B... ",
+    tip:
+      "D7 pulls toward G, the way G7 pulls toward C. Try D7 to G and hear it lean.",
+    mistake:
+      "The middle finger always wants to go back to the 2nd fret, where it sits for D. D7 puts it on the 1st — that is the note that makes it a seventh.",
   },
 
   // ------------------------------------------------------------------- sus
@@ -224,6 +244,15 @@ export const CHORD_LESSONS: Record<string, ChordLesson> = {
     tip: "Dsus2 is D without the third — neither happy nor sad. It floats.",
     mistake: "Strumming the low E and A, which are not part of the chord.",
   },
+  G7: {
+    shape:
+      "Middle finger, 2nd fret, A string. Ring finger, 3rd fret, low E. Little finger, 3rd fret, high E. The D, G and B strings ring open.",
+    tip:
+      "G7 is G with one finger added on the high E. That single note is what makes the chord pull to C instead of sitting still.",
+    mistake:
+      "Not reaching the little finger and pressing with the ring instead, which leaves the low E free and changes the bass note.",
+    next: "C. G7 resolves to C the way a question resolves to an answer.",
+  },
 };
 
 /**
@@ -231,6 +260,58 @@ export const CHORD_LESSONS: Record<string, ChordLesson> = {
  * tem 804 acordes usados; escrever 804 lições seria encher espaço).
  */
 const FAMILY_LESSONS: { test: RegExp; lesson: ChordLesson }[] = [
+  /*
+   * ORDEM IMPORTA: a primeira que casar vence.
+   *
+   * BUG MEDIDO (09/12): /7|9|11|13/ casa com "Aadd9", "Cadd9" e "Fadd9", e a
+   * página dizia "a chord with an added seventh on top of the triad" — que é
+   * falso. add9 é a NONA acrescentada, sem sétima. O texto da família era
+   * plausível e errado, o pior tipo.
+   *
+   * As regras de add/sus/6 vêm ANTES da de sétima. E a de sétima passou a
+   * exigir o 7 no nome (ou 9/11/13), não um dígito qualquer.
+   */
+  {
+    test: /add/,
+    lesson: {
+      shape:
+        "A plain chord (major or minor) with one extra note added on top — an add9 usually puts a 9th above the root over a plain triad.",
+      tip:
+        "An add9 chord has no seventh, so it sounds open rather than tense. That is why Cadd9 and G sit so well together in acoustic music: the change costs almost nothing.",
+      mistake:
+        "Muting the added note with a neighbouring finger, or assuming add9 means the seventh — it does not.",
+    },
+  },
+  {
+    test: /^[A-G][#b]?6$|m6$/,
+    lesson: {
+      shape: "A triad with a sixth added — the note a whole step above the fifth.",
+      tip:
+        "The sixth is a colour note. On guitar the easiest 6 chord is often the plain major shape with one finger lifted.",
+      mistake: "Confusing it with the relative minor: C6 and Am7 share notes but not function.",
+    },
+  },
+  {
+    test: /dim|°|o$/,
+    lesson: {
+      shape: "A diminished triad: two minor thirds stacked — root, minor third, flat fifth.",
+      tip:
+        "Diminished chords are unstable on purpose. They are passing chords: they sit between two others and push toward the next one.",
+      mistake:
+        "Holding it as a resting chord. It is meant to move — if it sounds wrong alone, that is not a mistake.",
+    },
+  },
+  {
+    test: /5$/,
+    lesson: {
+      shape:
+        "A power chord: only the root and the fifth. No third at all, so it is neither major nor minor.",
+      tip:
+        "Two strings, two fingers, and it works anywhere on the neck. That is why rock uses it for everything — you can move the shape without thinking.",
+      mistake:
+        "Adding a third by accident (a stray finger on the next string), which turns it into a major or minor chord.",
+    },
+  },
   {
     test: /^[A-G][#b]?$/,
     lesson: {
@@ -260,7 +341,7 @@ const FAMILY_LESSONS: { test: RegExp; lesson: ChordLesson }[] = [
     },
   },
   {
-    test: /7|9|11|13/,
+    test: /7|9|(^|[^d])11|13/,
     lesson: {
       shape: "A chord with an added seventh on top of the triad.",
       tip:
