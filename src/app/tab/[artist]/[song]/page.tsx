@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { buildTabMetadata, SITE_URL } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
@@ -74,8 +75,17 @@ export async function generateMetadata({
 
   return {
     ...base,
-    // Explícito: toda cifra deve ser indexada e seguida.
-    robots: { index: true, follow: true },
+    /**
+     * SEM CIFRA NO BANCO ⇒ NOINDEX (15/12).
+     *
+     * `generateMetadata` roda ANTES do corpo da página, então o `notFound()`
+     * de lá não impede esta metadata de ser emitida. Sem esta linha, a URL
+     * fantasma continuava declarando `index, follow` mesmo respondendo 404 —
+     * e um 404 com `index, follow` é convite para o Google continuar tentando.
+     */
+    robots: tab
+      ? { index: true, follow: true }
+      : { index: false, follow: false },
   };
 }
 
@@ -86,8 +96,32 @@ export default async function Page({
 }) {
   const tab = await getTab(params.artist, params.song);
 
-  const songName = tab?.song || params.song.replace(/-/g, " ");
-  const artistName = tab?.artist || params.artist.replace(/-/g, " ");
+  /**
+   * 404 DE VERDADE QUANDO A CIFRA NÃO EXISTE (corrigido 15/12).
+   *
+   * O QUE ESTAVA ERRADO — medido em 15/12: a rota respondia **200 com
+   * `robots: index, follow`** para QUALQUER par, existisse ou não:
+   *
+   *   /tab/artista-que-nao-existe/musica-que-nao-existe  → 200 · 66 palavras
+   *   /tab/bob-dylan/musica-inexistente-xyz              → 200 · 62 palavras
+   *   /tab/jeff-buckley/lover-you-should-ve-come-over    → 200 · 66 palavras
+   *
+   * Isso é um espaço INFINITO de soft-404: cada variação de slug que o Google
+   * descobre vira uma URL indexável, com o título derivado do próprio slug
+   * (`lover you should ve come over — jeff buckley`) e canonical apontando
+   * para SI MESMA. A variante real do Jeff Buckley
+   * (`lover-you-shouldve-come-over`) existe no banco; a outra não, e mesmo
+   * assim as duas apareciam no Google.
+   *
+   * A CAUSA: `tab` vinha null e o código seguia em frente usando o slug no
+   * lugar do título. Não havia `notFound()` em lugar nenhum deste arquivo.
+   *
+   * Agora a ausência de cifra é 404 — e o 404 do Next já sai com noindex.
+   */
+  if (!tab) notFound();
+
+  const songName = tab.song;
+  const artistName = tab.artist;
   const tabUrl = `${SITE_URL}/tab/${params.artist}/${params.song}`;
   const difficultyLabel = difficultyLabelOf(tab);
 
@@ -97,9 +131,11 @@ export default async function Page({
    * qualquer outro trecho que leia o campo antigo mostre o mesmo valor. Assim
    * não existe caminho em que a página diga Beginner e a trilha diga Easy.
    */
-  const initialTab = tab
-    ? { ...tab, difficulty_auto: difficultyLabel, difficulty: difficultyLabel }
-    : null;
+  const initialTab = {
+    ...tab,
+    difficulty_auto: difficultyLabel,
+    difficulty: difficultyLabel,
+  };
 
   return (
     <div>
@@ -109,7 +145,7 @@ export default async function Page({
           "@type": "MusicComposition",
           name: songName,
           composer: { "@type": "MusicGroup", name: artistName },
-          musicalKey: tab?.key_sig || undefined,
+          musicalKey: tab.key_sig || undefined,
           inLanguage: "en",
           url: tabUrl,
           isAccessibleForFree: true,
@@ -135,7 +171,7 @@ export default async function Page({
         <p className="text-sm text-[var(--c-text-secondary)] leading-relaxed max-w-3xl">
           Free, verified guitar tab and chords for <strong>{songName}</strong> by{" "}
           <strong>{artistName}</strong>
-          {tab?.key_sig ? `, in the key of ${tab.key_sig}` : ""}.
+          {tab.key_sig ? `, in the key of ${tab.key_sig}` : ""}.
           {difficultyLabel ? ` ${difficultyLabel} to play.` : ""} Read it online,
           transpose it, or print it — no paywall.
         </p>
