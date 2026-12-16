@@ -61,6 +61,36 @@ function genreSlug(g: string): string {
     .replace(/^-|-$/g, "");
 }
 
+/**
+ * SLUGS DUPLICADOS NO BANCO — o mesmo par (artista, música) com dois slugs.
+ *
+ * Medido em 15/12 (`tabs`, agrupando por artista + música sem pontuação):
+ * dois pares aparecem DUAS vezes, com as duas versões indexáveis e canônicas
+ * para si mesmas — competindo entre si pelo mesmo termo de busca:
+ *
+ *   taylor-swift/me  ×  taylor-swift/me-                       (conteúdo IDÊNTICO)
+ *   bob-dylan/don-t-think-twice-it-s-all-right                 (8.800 chars)
+ *   bob-dylan/dont-think-twice-its-all-right                   (4.323 chars)
+ *
+ * O DESTINO É A LINHA MAIS ANTIGA, não a mais completa — de propósito:
+ * a mais antiga (13/10 e 14/10) é a que tem mais chance de já estar indexada,
+ * e um 301 transfere histórico; redirecionar para a mais nova perderia o que
+ * já foi construído. No caso do Bob Dylan a diferença de conteúdo é real e
+ * fica registrada como pendência editorial separada — mesclar as duas cifras
+ * é trabalho de conteúdo, não de roteamento.
+ *
+ * `taylor-swift/cruel-summer` × `cruel-summer-pop` NÃO entra aqui: a segunda
+ * já responde com canonical para a primeira, e os títulos diferem (uma pode
+ * ser versão de outro álbum). Confirmar antes de redirecionar.
+ *
+ * PARA ADICIONAR: conferir no banco qual é a mais antiga
+ * (`select id, created_at from tabs where slug_artist=... and slug_song in (...)`).
+ */
+const SLUG_DUPLICADO: Record<string, string> = {
+  "taylor-swift/me-": "taylor-swift/me",
+  "bob-dylan/dont-think-twice-its-all-right": "bob-dylan/don-t-think-twice-it-s-all-right",
+};
+
 export function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
@@ -94,13 +124,29 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  const tab = pathname.match(/^\/tab\/([^/]+)\/([^/]+)\/?$/);
+  if (tab) {
+    const chave = `${tab[1]}/${tab[2]}`;
+    const destino = SLUG_DUPLICADO[chave];
+    if (destino) {
+      // Já está no destino? Segue (proteção contra loop, embora o mapa não
+      // possa produzir isso: nenhum destino é chave de si mesmo).
+      return NextResponse.redirect(new URL(`/tab/${destino}${search}`, req.url), 301);
+    }
+    return NextResponse.next();
+  }
+
   return NextResponse.next();
 }
 
 /**
  * Só estas rotas. Rodar o middleware em tudo (inclusive assets e /_next) custa
  * latência em cada requisição e atrapalha o cache do service worker.
+ *
+ * `/tab/:path*` entrou em 15/12 só para os slugs duplicados (ver
+ * SLUG_DUPLICADO). A rota não faz parte do service worker de cifras, então
+ * não há cache a atrapalhar aqui.
  */
 export const config = {
-  matcher: ["/chord/:path*", "/genre/:path*"],
+  matcher: ["/chord/:path*", "/genre/:path*", "/tab/:path*"],
 };
