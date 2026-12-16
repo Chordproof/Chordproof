@@ -162,7 +162,26 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const chord = normalizeChord(params.name);
   const nice = friendlyName(chord);
-  const title = `${chord} chord on guitar — how to play it and the songs that use it`;
+  /**
+   * TÍTULO DO ACORDE — encurtado em 15/12.
+   *
+   * O ANTERIOR (62 chars) e o resultado medido:
+   *   "G/A chord on guitar — how to play it and the songs that use it"
+   *   /chord/g~a: 13 impressões, posição 8,5, ZERO cliques.
+   *
+   * Posição 8,5 é primeira página. Zero clique com primeira página é título,
+   * não colocação — e 62 caracteres é onde o Google corta no resultado
+   * (medido: 46–59 chars é a faixa que passa inteira).
+   *
+   * O novo tem 47–51 chars e diz o que a pessoa quer saber ("how to play");
+   * o "and the songs that use it" saiu do título e continua na description,
+   * que não é truncada no mesmo ponto.
+   *
+   * A REGRA DE SUFIXO É A MESMA DO RESTO DO SITE (06/12, `21234fa`): até 49
+   * caracteres o prefixo leva "| ChordProof", acima fica sem sufixo.
+   */
+  const prefixo = `${chord} chord — how to play it on guitar`;
+  const title = prefixo.length <= 49 ? `${prefixo} | ChordProof` : prefixo;
   const description = `How to play ${chord} (${nice}) on guitar: fingering, barre and open positions, and the ChordProof tabs that use this chord, ordered from easiest.`;
 
   /**
